@@ -27,6 +27,11 @@ and a light multi-stage **Docker** build (dev → staging → prod) that links n
 
 **Add another project in one command:** `scripts/new-service.sh billing` — see [docs/services.md](docs/services.md).
 
+> **Also in this repo:** [`distributed-shop/`](distributed-shop/README.md) — a self-contained, event-driven *distributed system*
+> (gateway + orders/inventory/payments/notifications over Redis Streams: transactional outbox, inbox, sagas with
+> compensation, dead-letter queue, circuit breaker, chaos tests) built with uv + **Poe the Poet** + FastAPI.
+> Run `cd distributed-shop && uv sync && uv run poe demo`.
+
 ## Quick start
 
 ```bash

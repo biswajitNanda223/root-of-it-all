@@ -1,0 +1,10 @@
+**
+!pyproject.toml
+!uv.lock
+!libs/**
+!services/**
+**/__pycache__
+**/*.py[cod]
+**/tests
+**/*.db
+.data
