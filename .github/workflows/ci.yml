@@ -55,7 +55,7 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v7
-      - uses: astral-sh/setup-uv@v5
+      - uses: astral-sh/setup-uv@v7
         with: { enable-cache: true }
       - run: sudo apt-get update && sudo apt-get install -y clang lld shellcheck
       - run: LLD_PROFILE=release scripts/lld-doctor.sh libs/native release
