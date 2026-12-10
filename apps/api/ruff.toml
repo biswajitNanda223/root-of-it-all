@@ -1,0 +1,5 @@
+# apps/api: may import any lib, never another app.
+extend = "../../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"rio_admin".msg = "apps must not import each other; move shared code into a lib"

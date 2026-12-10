@@ -1,0 +1,7 @@
+# apps/admin: may import any lib, never another app, and needs no web framework.
+extend = "../../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"app".msg = "apps must not import each other; move shared code into a lib"
+"fastapi".msg = "the CLI has no HTTP layer"
+"starlette".msg = "the CLI has no HTTP layer"

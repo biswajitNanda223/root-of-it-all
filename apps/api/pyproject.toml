@@ -1,18 +1,19 @@
 [project]
 name = "api"
 version = "0.1.0"
-description = "Public HTTP API (FastAPI)."
+description = "Public HTTP API (FastAPI). A thin shell: HTTP, DI wiring, startup, migrations."
 requires-python = ">=3.12"
+# Declare only what this app imports directly; JWT/Argon2 now come in through rio-adapters.
 dependencies = [
   "rio-core",
   "rio-db",
+  "rio-domain",
+  "rio-adapters",
   "fastapi[standard]>=0.115",
   "sqlalchemy[asyncio]>=2.0.36",
   "aiosqlite>=0.20",
   "asyncpg>=0.30",
   "alembic>=1.14",
-  "pyjwt>=2.10",
-  "pwdlib[argon2]>=0.2",
 ]
 
 [build-system]

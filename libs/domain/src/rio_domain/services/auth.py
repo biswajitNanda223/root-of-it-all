@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from app.domain.entities import User
-from app.domain.ports import PasswordHasher, TokenIssuer, UserRepository
 from rio_core.errors import ConflictError, UnauthorizedError
+from rio_domain.entities import User
+from rio_domain.ports import PasswordHasher, TokenIssuer, UserRepository
 
 
 class AuthService:
@@ -23,6 +23,18 @@ class AuthService:
             full_name=full_name,
             is_superuser=is_superuser,
         )
+
+    async def ensure_superuser(
+        self, *, email: str, password: str, full_name: str | None = "Admin"
+    ) -> bool:
+        """Create a superuser unless the email is taken. Returns True if one was created.
+
+        Shared by the API's startup seeding and the admin CLI, so both follow the same rule.
+        """
+        if await self._users.get_by_email(email.lower()) is not None:
+            return False
+        await self.register(email=email, password=password, full_name=full_name, is_superuser=True)
+        return True
 
     async def login(self, *, email: str, password: str) -> str:
         user = await self._users.get_by_email(email.lower())

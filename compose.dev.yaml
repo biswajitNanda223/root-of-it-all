@@ -12,5 +12,5 @@ services:
       RIO_DEBUG: "true"
     volumes:
       - ./apps/api/src:/workspace/apps/api/src
-      - ./packages:/workspace/packages
+      - ./libs:/workspace/libs
     working_dir: /workspace

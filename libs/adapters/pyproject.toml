@@ -1,0 +1,20 @@
+[project]
+name = "rio-adapters"
+version = "0.1.0"
+description = "Infrastructure adapters for rio-domain ports: SQLAlchemy repositories, Argon2, JWT."
+requires-python = ">=3.12"
+dependencies = [
+  "rio-core",
+  "rio-db",
+  "rio-domain",
+  "sqlalchemy[asyncio]>=2.0.36",
+  "pyjwt>=2.10",
+  "pwdlib[argon2]>=0.2",
+]
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/rio_adapters"]

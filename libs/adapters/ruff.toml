@@ -1,0 +1,8 @@
+# rio-adapters: concrete implementations of rio-domain ports. No HTTP, no apps.
+extend = "../../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"app".msg = "libs must never import apps"
+"rio_admin".msg = "libs must never import apps"
+"fastapi".msg = "adapters are transport-agnostic; HTTP lives in apps/api"
+"starlette".msg = "adapters are transport-agnostic; HTTP lives in apps/api"

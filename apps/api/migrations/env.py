@@ -7,7 +7,7 @@ from alembic import context
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from app.infrastructure import models  # noqa: F401  (register mappers)
+from rio_adapters import models  # noqa: F401  (register mappers)
 from rio_core.config import get_settings
 from rio_db import Base
 

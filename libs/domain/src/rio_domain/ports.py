@@ -4,7 +4,7 @@ from __future__ import annotations
 
 from typing import Protocol
 
-from app.domain.entities import Item, User
+from rio_domain.entities import Item, User
 
 
 class UserRepository(Protocol):

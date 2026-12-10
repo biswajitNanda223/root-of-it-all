@@ -10,10 +10,36 @@ resolution-markers = [
 
 [manifest]
 members = [
+    "admin",
     "api",
+    "rio-adapters",
     "rio-core",
     "rio-db",
+    "rio-domain",
     "root-of-it-all",
+]
+
+[[package]]
+name = "admin"
+version = "0.1.0"
+source = { editable = "apps/admin" }
+dependencies = [
+    { name = "aiosqlite" },
+    { name = "asyncpg" },
+    { name = "rio-adapters" },
+    { name = "rio-core" },
+    { name = "rio-db" },
+    { name = "rio-domain" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiosqlite", specifier = ">=0.20" },
+    { name = "asyncpg", specifier = ">=0.30" },
+    { name = "rio-adapters", editable = "libs/adapters" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-db", editable = "libs/db" },
+    { name = "rio-domain", editable = "libs/domain" },
 ]
 
 [[package]]
@@ -88,10 +114,10 @@ dependencies = [
     { name = "alembic" },
     { name = "asyncpg" },
     { name = "fastapi", extra = ["standard"] },
-    { name = "pwdlib", extra = ["argon2"] },
-    { name = "pyjwt" },
+    { name = "rio-adapters" },
     { name = "rio-core" },
     { name = "rio-db" },
+    { name = "rio-domain" },
     { name = "sqlalchemy", extra = ["asyncio"] },
 ]
 
@@ -101,10 +127,10 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.14" },
     { name = "asyncpg", specifier = ">=0.30" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115" },
-    { name = "pwdlib", extras = ["argon2"], specifier = ">=0.2" },
-    { name = "pyjwt", specifier = ">=2.10" },
-    { name = "rio-core", editable = "packages/core" },
-    { name = "rio-db", editable = "packages/db" },
+    { name = "rio-adapters", editable = "libs/adapters" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-db", editable = "libs/db" },
+    { name = "rio-domain", editable = "libs/domain" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" },
 ]
 
@@ -2066,9 +2092,32 @@ wheels = [
 ]
 
 [[package]]
+name = "rio-adapters"
+version = "0.1.0"
+source = { editable = "libs/adapters" }
+dependencies = [
+    { name = "pwdlib", extra = ["argon2"] },
+    { name = "pyjwt" },
+    { name = "rio-core" },
+    { name = "rio-db" },
+    { name = "rio-domain" },
+    { name = "sqlalchemy", extra = ["asyncio"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "pwdlib", extras = ["argon2"], specifier = ">=0.2" },
+    { name = "pyjwt", specifier = ">=2.10" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-db", editable = "libs/db" },
+    { name = "rio-domain", editable = "libs/domain" },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" },
+]
+
+[[package]]
 name = "rio-core"
 version = "0.1.0"
-source = { editable = "packages/core" }
+source = { editable = "libs/core" }
 dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -2083,7 +2132,7 @@ requires-dist = [
 [[package]]
 name = "rio-db"
 version = "0.1.0"
-source = { editable = "packages/db" }
+source = { editable = "libs/db" }
 dependencies = [
     { name = "sqlalchemy", extra = ["asyncio"] },
 ]
@@ -2092,13 +2141,27 @@ dependencies = [
 requires-dist = [{ name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" }]
 
 [[package]]
+name = "rio-domain"
+version = "0.1.0"
+source = { editable = "libs/domain" }
+dependencies = [
+    { name = "rio-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "rio-core", editable = "libs/core" }]
+
+[[package]]
 name = "root-of-it-all"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "admin" },
     { name = "api" },
+    { name = "rio-adapters" },
     { name = "rio-core" },
     { name = "rio-db" },
+    { name = "rio-domain" },
 ]
 
 [package.dev-dependencies]
@@ -2114,9 +2177,12 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "admin", editable = "apps/admin" },
     { name = "api", editable = "apps/api" },
-    { name = "rio-core", editable = "packages/core" },
-    { name = "rio-db", editable = "packages/db" },
+    { name = "rio-adapters", editable = "libs/adapters" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-db", editable = "libs/db" },
+    { name = "rio-domain", editable = "libs/domain" },
 ]
 
 [package.metadata.requires-dev]

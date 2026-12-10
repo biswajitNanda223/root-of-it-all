@@ -1,0 +1,13 @@
+# rio-core: the shared kernel. Bottom of the graph: imports no other workspace project
+# and no framework. Bans are enforced by `ruff check` (TID251) on every commit and in CI.
+extend = "../../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"app".msg = "libs must never import apps"
+"rio_admin".msg = "libs must never import apps"
+"rio_db".msg = "rio-core is the bottom layer: it depends on no other lib"
+"rio_domain".msg = "rio-core is the bottom layer: it depends on no other lib"
+"rio_adapters".msg = "rio-core is the bottom layer: it depends on no other lib"
+"fastapi".msg = "rio-core is transport-agnostic"
+"starlette".msg = "rio-core is transport-agnostic"
+"sqlalchemy".msg = "rio-core is storage-agnostic"

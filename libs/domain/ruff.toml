@@ -1,0 +1,14 @@
+# rio-domain: entities, ports, use cases. May import only rio-core.
+# Anything concrete (DB, HTTP, crypto) is reached through a port and lives in rio-adapters.
+extend = "../../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"app".msg = "libs must never import apps"
+"rio_admin".msg = "libs must never import apps"
+"rio_adapters".msg = "dependencies point inward: adapters implement domain ports, never the reverse"
+"rio_db".msg = "the domain is storage-agnostic; define a port in rio_domain.ports instead"
+"sqlalchemy".msg = "the domain is storage-agnostic; define a port in rio_domain.ports instead"
+"fastapi".msg = "the domain is transport-agnostic"
+"starlette".msg = "the domain is transport-agnostic"
+"jwt".msg = "use the TokenIssuer port; the JWT adapter lives in rio-adapters"
+"pwdlib".msg = "use the PasswordHasher port; the Argon2 adapter lives in rio-adapters"

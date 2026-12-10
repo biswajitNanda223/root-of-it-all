@@ -5,9 +5,14 @@ and a light multi-stage **Docker** build (dev → staging → prod) that links n
 
 ```
 .
-├── apps/api/            FastAPI service  (domain → services → infrastructure → api)
-├── packages/core/       rio-core: settings, errors, logging, pagination
-├── packages/db/         rio-db:   async SQLAlchemy Base / Database
+├── apps/                deployables (things you run)
+│   ├── api/             FastAPI service: HTTP, DI wiring, startup, migrations
+│   └── admin/           rio-admin CLI: operator commands, no HTTP
+├── libs/                importable code (no deploy target)
+│   ├── core/            rio-core:     settings, errors, logging, pagination
+│   ├── db/              rio-db:       async SQLAlchemy Base / Database
+│   ├── domain/          rio-domain:   entities, ports, use-case services (framework-free)
+│   └── adapters/        rio-adapters: SQLAlchemy repos, Argon2, JWT
 ├── scripts/             *.sh wrappers around `uv run` (the only commands you need)
 ├── docs/                architecture, ADRs, BMAD artifacts, guides
 ├── Dockerfile           targets: dev | staging | prod
@@ -15,6 +20,9 @@ and a light multi-stage **Docker** build (dev → staging → prod) that links n
 ├── mise.toml            tool pins, env, tasks
 └── pyproject.toml       uv workspace root + ruff / mypy / pytest config
 ```
+
+**apps vs libs:** apps import libs, libs never import apps, apps never import each other, and the domain
+never imports adapters. Each project's `ruff.toml` enforces this. See [Architecture](docs/architecture.md).
 
 ## Quick start
 
@@ -33,6 +41,7 @@ scripts/check.sh        # lint + mypy --strict + tests(+coverage) + migration dr
 | `scripts/docker.sh <dev\|staging\|prod> <up\|down\|logs\|build>` | compose stacks |
 | `scripts/export-openapi.sh` | write `docs/openapi.json` contract |
 | `scripts/lock.sh [--upgrade]` | refresh `uv.lock` |
+| `uv run rio-admin <create-superuser\|list-users>` | operator CLI (`apps/admin`), same libs as the API |
 
 Each is also a mise task (`mise run check`, `mise run docker:staging`, …).
 

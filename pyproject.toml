@@ -4,7 +4,7 @@ version = "0.1.0"
 description = "Production-grade FastAPI monorepo (uv workspace)."
 readme = "README.md"
 requires-python = ">=3.12"
-dependencies = ["api", "rio-core", "rio-db"]
+dependencies = ["api", "admin", "rio-core", "rio-db", "rio-domain", "rio-adapters"]
 
 # ---------------------------------------------------------------- workspace
 [tool.uv]
@@ -12,12 +12,16 @@ package = false
 default-groups = ["dev"]
 
 [tool.uv.workspace]
-members = ["apps/*", "packages/*"]
+# apps/* = deployables (entry points). libs/* = importable code with no deploy target.
+members = ["apps/*", "libs/*"]
 
 [tool.uv.sources]
 rio-core = { workspace = true }
 rio-db = { workspace = true }
+rio-domain = { workspace = true }
+rio-adapters = { workspace = true }
 api = { workspace = true }
+admin = { workspace = true }
 
 [dependency-groups]
 dev = [
@@ -34,7 +38,7 @@ dev = [
 [tool.ruff]
 line-length = 100
 target-version = "py312"
-src = ["apps/api/src", "apps/api/tests", "packages/core/src", "packages/db/src"]
+src = ["apps/*/src", "apps/*/tests", "libs/*/src", "libs/*/tests"]
 extend-exclude = ["apps/api/migrations/versions"]
 
 [tool.ruff.lint]
@@ -45,14 +49,21 @@ ignore = ["B008"]  # FastAPI uses Depends()/Query() in defaults
 "**/tests/**" = ["S101", "S105", "S106"]
 
 [tool.ruff.lint.isort]
-known-first-party = ["app", "rio_core", "rio_db"]
+known-first-party = ["app", "rio_admin", "rio_core", "rio_db", "rio_domain", "rio_adapters"]
 
 # ------------------------------------------------------------------- mypy
 [tool.mypy]
 python_version = "3.12"
 strict = true
 plugins = ["pydantic.mypy"]
-mypy_path = ["apps/api/src", "packages/core/src", "packages/db/src"]
+mypy_path = [
+  "apps/api/src",
+  "apps/admin/src",
+  "libs/core/src",
+  "libs/db/src",
+  "libs/domain/src",
+  "libs/adapters/src",
+]
 explicit_package_bases = true
 exclude = ["migrations/"]
 
@@ -63,10 +74,17 @@ disallow_untyped_defs = false
 # ----------------------------------------------------------------- pytest
 [tool.pytest.ini_options]
 asyncio_mode = "auto"
-testpaths = ["apps/api/tests", "packages/core/tests"]
+testpaths = ["apps", "libs"]
 addopts = "-ra --strict-markers --import-mode=importlib"
 filterwarnings = ["error::DeprecationWarning:app.*"]
 
 [tool.coverage.run]
-source = ["apps/api/src", "packages/core/src", "packages/db/src"]
+source = [
+  "apps/api/src",
+  "apps/admin/src",
+  "libs/core/src",
+  "libs/db/src",
+  "libs/domain/src",
+  "libs/adapters/src",
+]
 branch = true

@@ -1,8 +1,8 @@
 from __future__ import annotations
 
-from app.domain.entities import Item, User
-from app.domain.ports import ItemRepository
 from rio_core.errors import ForbiddenError, NotFoundError
+from rio_domain.entities import Item, User
+from rio_domain.ports import ItemRepository
 
 
 class ItemService:

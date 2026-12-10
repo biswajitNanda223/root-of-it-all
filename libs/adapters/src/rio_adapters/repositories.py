@@ -5,9 +5,9 @@ from __future__ import annotations
 from sqlalchemy import func, select
 from sqlalchemy.ext.asyncio import AsyncSession
 
-from app.domain.entities import Item, User
-from app.infrastructure.models import ItemModel, UserModel
+from rio_adapters.models import ItemModel, UserModel
 from rio_core.errors import NotFoundError
+from rio_domain.entities import Item, User
 
 
 def _user(m: UserModel) -> User:

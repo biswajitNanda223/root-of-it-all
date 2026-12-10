@@ -1,0 +1,10 @@
+# rio-db: generic async SQLAlchemy plumbing. Knows nothing about the domain or HTTP.
+extend = "../../pyproject.toml"
+
+[lint.flake8-tidy-imports.banned-api]
+"app".msg = "libs must never import apps"
+"rio_admin".msg = "libs must never import apps"
+"rio_domain".msg = "rio-db is generic plumbing; domain-aware code belongs in rio-adapters"
+"rio_adapters".msg = "rio-db sits below rio-adapters, not beside it"
+"fastapi".msg = "rio-db is transport-agnostic"
+"starlette".msg = "rio-db is transport-agnostic"

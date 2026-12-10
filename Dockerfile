@@ -20,16 +20,21 @@ WORKDIR /workspace
 # Only manifests + lockfile: this layer survives source edits.
 FROM toolchain AS deps
 COPY pyproject.toml uv.lock ./
+# Every workspace member's manifest, so uv sees the same workspace the lockfile describes.
 COPY apps/api/pyproject.toml apps/api/
-COPY packages/core/pyproject.toml packages/core/
-COPY packages/db/pyproject.toml packages/db/
+COPY apps/admin/pyproject.toml apps/admin/
+COPY libs/core/pyproject.toml libs/core/
+COPY libs/db/pyproject.toml libs/db/
+COPY libs/domain/pyproject.toml libs/domain/
+COPY libs/adapters/pyproject.toml libs/adapters/
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-install-workspace --package api
 
 # ----------------------------------------------------------------- builder
 FROM deps AS builder
+# Only the app being shipped plus the libs; `--package api` installs just what api depends on.
 COPY apps/api apps/api
-COPY packages packages
+COPY libs libs
 RUN --mount=type=cache,target=/root/.cache/uv \
     uv sync --frozen --no-dev --no-editable --package api
 
@@ -37,11 +42,11 @@ RUN --mount=type=cache,target=/root/.cache/uv \
 FROM toolchain AS dev
 COPY pyproject.toml uv.lock ./
 COPY apps apps
-COPY packages packages
+COPY libs libs
 RUN --mount=type=cache,target=/root/.cache/uv uv sync --frozen --package api
 ENV PATH="/opt/venv/bin:$PATH" RIO_ENVIRONMENT=development
 EXPOSE 8000
-CMD ["uvicorn", "app.main:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "apps/api/src", "--reload-dir", "packages"]
+CMD ["uvicorn", "app.main:app_factory", "--factory", "--host", "0.0.0.0", "--port", "8000", "--reload", "--reload-dir", "apps/api/src", "--reload-dir", "libs"]
 
 # ---------------------------------------------------- runtime (staging/prod)
 # No compilers, no uv, no source tree: just Python + the prebuilt venv.
