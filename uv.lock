@@ -10,16 +10,42 @@ resolution-markers = [
 
 [manifest]
 members = [
+    "admin",
     "api",
     "billing",
     "catalog",
     "orders",
+    "rio-adapters",
     "rio-auth",
     "rio-core",
     "rio-db",
+    "rio-domain",
     "rio-native",
     "rio-web",
     "root-of-it-all",
+]
+
+[[package]]
+name = "admin"
+version = "0.1.0"
+source = { editable = "apps/admin" }
+dependencies = [
+    { name = "aiosqlite" },
+    { name = "asyncpg" },
+    { name = "rio-adapters" },
+    { name = "rio-core" },
+    { name = "rio-db" },
+    { name = "rio-domain" },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "aiosqlite", specifier = ">=0.20" },
+    { name = "asyncpg", specifier = ">=0.30" },
+    { name = "rio-adapters", editable = "libs/adapters" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-db", editable = "libs/db" },
+    { name = "rio-domain", editable = "libs/domain" },
 ]
 
 [[package]]
@@ -94,9 +120,10 @@ dependencies = [
     { name = "alembic" },
     { name = "asyncpg" },
     { name = "fastapi", extra = ["standard"] },
-    { name = "rio-auth" },
+    { name = "rio-adapters" },
     { name = "rio-core" },
     { name = "rio-db" },
+    { name = "rio-domain" },
     { name = "rio-native" },
     { name = "rio-web" },
     { name = "sqlalchemy", extra = ["asyncio"] },
@@ -108,11 +135,12 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.14" },
     { name = "asyncpg", specifier = ">=0.30" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115" },
-    { name = "rio-auth", editable = "packages/auth" },
-    { name = "rio-core", editable = "packages/core" },
-    { name = "rio-db", editable = "packages/db" },
-    { name = "rio-native", editable = "packages/native" },
-    { name = "rio-web", editable = "packages/web" },
+    { name = "rio-adapters", editable = "libs/adapters" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-db", editable = "libs/db" },
+    { name = "rio-domain", editable = "libs/domain" },
+    { name = "rio-native", editable = "libs/native" },
+    { name = "rio-web", editable = "libs/web" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" },
 ]
 
@@ -319,10 +347,10 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.14" },
     { name = "asyncpg", specifier = ">=0.30" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115" },
-    { name = "rio-auth", editable = "packages/auth" },
-    { name = "rio-core", editable = "packages/core" },
-    { name = "rio-db", editable = "packages/db" },
-    { name = "rio-web", editable = "packages/web" },
+    { name = "rio-auth", editable = "libs/auth" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-db", editable = "libs/db" },
+    { name = "rio-web", editable = "libs/web" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" },
 ]
 
@@ -348,10 +376,10 @@ requires-dist = [
     { name = "alembic", specifier = ">=1.14" },
     { name = "asyncpg", specifier = ">=0.30" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115" },
-    { name = "rio-auth", editable = "packages/auth" },
-    { name = "rio-core", editable = "packages/core" },
-    { name = "rio-db", editable = "packages/db" },
-    { name = "rio-web", editable = "packages/web" },
+    { name = "rio-auth", editable = "libs/auth" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-db", editable = "libs/db" },
+    { name = "rio-web", editable = "libs/web" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" },
 ]
 
@@ -1628,10 +1656,10 @@ requires-dist = [
     { name = "asyncpg", specifier = ">=0.30" },
     { name = "fastapi", extras = ["standard"], specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.28" },
-    { name = "rio-auth", editable = "packages/auth" },
-    { name = "rio-core", editable = "packages/core" },
-    { name = "rio-db", editable = "packages/db" },
-    { name = "rio-web", editable = "packages/web" },
+    { name = "rio-auth", editable = "libs/auth" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-db", editable = "libs/db" },
+    { name = "rio-web", editable = "libs/web" },
     { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" },
 ]
 
@@ -2163,9 +2191,30 @@ wheels = [
 ]
 
 [[package]]
+name = "rio-adapters"
+version = "0.1.0"
+source = { editable = "libs/adapters" }
+dependencies = [
+    { name = "rio-auth" },
+    { name = "rio-core" },
+    { name = "rio-db" },
+    { name = "rio-domain" },
+    { name = "sqlalchemy", extra = ["asyncio"] },
+]
+
+[package.metadata]
+requires-dist = [
+    { name = "rio-auth", editable = "libs/auth" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-db", editable = "libs/db" },
+    { name = "rio-domain", editable = "libs/domain" },
+    { name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" },
+]
+
+[[package]]
 name = "rio-auth"
 version = "0.1.0"
-source = { editable = "packages/auth" }
+source = { editable = "libs/auth" }
 dependencies = [
     { name = "fastapi" },
     { name = "pwdlib", extra = ["argon2"] },
@@ -2179,14 +2228,14 @@ requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "pwdlib", extras = ["argon2"], specifier = ">=0.2" },
     { name = "pyjwt", specifier = ">=2.10" },
-    { name = "rio-core", editable = "packages/core" },
-    { name = "rio-web", editable = "packages/web" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-web", editable = "libs/web" },
 ]
 
 [[package]]
 name = "rio-core"
 version = "0.1.0"
-source = { editable = "packages/core" }
+source = { editable = "libs/core" }
 dependencies = [
     { name = "pydantic" },
     { name = "pydantic-settings" },
@@ -2201,7 +2250,7 @@ requires-dist = [
 [[package]]
 name = "rio-db"
 version = "0.1.0"
-source = { editable = "packages/db" }
+source = { editable = "libs/db" }
 dependencies = [
     { name = "sqlalchemy", extra = ["asyncio"] },
 ]
@@ -2210,14 +2259,25 @@ dependencies = [
 requires-dist = [{ name = "sqlalchemy", extras = ["asyncio"], specifier = ">=2.0.36" }]
 
 [[package]]
+name = "rio-domain"
+version = "0.1.0"
+source = { editable = "libs/domain" }
+dependencies = [
+    { name = "rio-core" },
+]
+
+[package.metadata]
+requires-dist = [{ name = "rio-core", editable = "libs/core" }]
+
+[[package]]
 name = "rio-native"
 version = "0.1.0"
-source = { editable = "packages/native" }
+source = { editable = "libs/native" }
 
 [[package]]
 name = "rio-web"
 version = "0.1.0"
-source = { editable = "packages/web" }
+source = { editable = "libs/web" }
 dependencies = [
     { name = "fastapi" },
     { name = "httpx" },
@@ -2229,8 +2289,8 @@ dependencies = [
 requires-dist = [
     { name = "fastapi", specifier = ">=0.115" },
     { name = "httpx", specifier = ">=0.28" },
-    { name = "rio-core", editable = "packages/core" },
-    { name = "rio-db", editable = "packages/db" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-db", editable = "libs/db" },
 ]
 
 [[package]]
@@ -2238,13 +2298,16 @@ name = "root-of-it-all"
 version = "0.1.0"
 source = { virtual = "." }
 dependencies = [
+    { name = "admin" },
     { name = "api" },
     { name = "billing" },
     { name = "catalog" },
     { name = "orders" },
+    { name = "rio-adapters" },
     { name = "rio-auth" },
     { name = "rio-core" },
     { name = "rio-db" },
+    { name = "rio-domain" },
     { name = "rio-native" },
     { name = "rio-web" },
 ]
@@ -2262,15 +2325,18 @@ dev = [
 
 [package.metadata]
 requires-dist = [
+    { name = "admin", editable = "apps/admin" },
     { name = "api", editable = "apps/api" },
     { name = "billing", editable = "apps/billing" },
     { name = "catalog", editable = "apps/catalog" },
     { name = "orders", editable = "apps/orders" },
-    { name = "rio-auth", editable = "packages/auth" },
-    { name = "rio-core", editable = "packages/core" },
-    { name = "rio-db", editable = "packages/db" },
-    { name = "rio-native", editable = "packages/native" },
-    { name = "rio-web", editable = "packages/web" },
+    { name = "rio-adapters", editable = "libs/adapters" },
+    { name = "rio-auth", editable = "libs/auth" },
+    { name = "rio-core", editable = "libs/core" },
+    { name = "rio-db", editable = "libs/db" },
+    { name = "rio-domain", editable = "libs/domain" },
+    { name = "rio-native", editable = "libs/native" },
+    { name = "rio-web", editable = "libs/web" },
 ]
 
 [package.metadata.requires-dev]

@@ -42,10 +42,12 @@ jobs:
           [ "${{ github.event_name }}" = push ] && base="HEAD~1"
           projects=$(python3 tooling/affected.py --base "$base" --json)
           echo "projects=$projects" >> "$GITHUB_OUTPUT"
-          # only apps/* become images; library changes already pull in every app that depends on them
-          echo "services=$(echo "$projects" | jq -c '[.[] | select(startswith("apps/")) | sub("apps/"; "")]')" >> "$GITHUB_OUTPUT"
+          # only registered services ([tool.rio.service]) become images: a CLI such as apps/admin is not one.
+          # Library changes already pull in every app that depends on them.
+          registered=$(python3 tooling/service.py list | jq -R . | jq -sc .)
+          echo "services=$(echo "$projects" | jq -c --argjson reg "$registered" '[.[] | select(startswith("apps/")) | sub("apps/"; "") | select(. as $s | $reg | index($s))]')" >> "$GITHUB_OUTPUT"
           # image only needs rebuilding when runtime inputs change
-          if git diff --name-only "$base"...HEAD | grep -qE '^(Dockerfile|docker-bake.hcl|uv.lock|pyproject.toml|apps/|packages/|tooling/lld/)'; then
+          if git diff --name-only "$base"...HEAD | grep -qE '^(Dockerfile|docker-bake.hcl|uv.lock|pyproject.toml|apps/|libs/|tooling/lld/)'; then
             echo docker=true >> "$GITHUB_OUTPUT"; else echo docker=false >> "$GITHUB_OUTPUT"; fi
 
   check:
@@ -56,7 +58,7 @@ jobs:
       - uses: astral-sh/setup-uv@v5
         with: { enable-cache: true }
       - run: sudo apt-get update && sudo apt-get install -y clang lld shellcheck
-      - run: LLD_PROFILE=release scripts/lld-doctor.sh packages/native release
+      - run: LLD_PROFILE=release scripts/lld-doctor.sh libs/native release
       - run: scripts/bootstrap.sh
       - run: shellcheck --severity=warning -x scripts/*.sh scripts/hooks/*.sh tooling/lld/load.sh
       - run: scripts/check.sh

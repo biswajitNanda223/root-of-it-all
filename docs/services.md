@@ -2,7 +2,7 @@
 
 Every deployable lives in `apps/<name>` and is a **complete FastAPI project**: own models, own Alembic history, own
 dependency-injection wiring, own settings, own tests, own container image, own OpenAPI contract. Shared code lives in
-`packages/*` and is the *only* thing services have in common.
+`libs/*` and is the *only* thing services have in common.
 
 | Service | Port | Owns | Talks to | Purpose |
 |---|---|---|---|---|
@@ -10,17 +10,19 @@ dependency-injection wiring, own settings, own tests, own container image, own O
 | `catalog` | 8001 | products, categories, reservations (`CATALOG_DATABASE_URL`) | - | Public product search, admin writes, **stock reservation protocol** |
 | `orders` | 8002 | orders, lines, outbox (`ORDERS_DATABASE_URL`) | catalog (HTTP) | Order placement saga, state machine, **transactional outbox** |
 | `billing` | 8003 | invoices (`BILLING_DATABASE_URL`) | - | One invoice per order, `issued -> paid \| void`; created with `scripts/new-service.sh` (worked example below) |
+| `admin` | - | (uses `api`'s database) | - | **Not a service**: the `rio-admin` CLI (`create-superuser`, `list-users`). No `[tool.rio.service]`, so no image or compose entry |
 
 Run them: `scripts/dev-all.sh` (all) or `scripts/dev.sh catalog`. Swagger: `:8000/docs`, `:8001/docs`, `:8002/docs`.
 Contracts: `docs/openapi/<service>.json` (CI fails when stale).
 
-## Shared packages (the dependency rule: `apps -> packages`, never the reverse, never `app -> app`)
-| Package | Provides |
+## Shared libs (the dependency rule: `apps -> libs`, never the reverse, never `app -> app`; enforced by generated `ruff.toml` files, see [architecture.md](architecture.md))
+| Lib | Provides |
 |---|---|
 | `rio-core` | `CoreSettings` (per-service subclasses), error types, logging, pagination |
 | `rio-db` | `Database` (engine + unit of work), `new_metadata()`, `TimestampMixin` |
 | `rio-web` | `create_service_app()` (same middleware/errors/probes/docs everywhere), `database_lifespan()`, `get_session` |
-| `rio-auth` | Argon2 hasher, `JwtTokens`/`Principal`, `principal_dependency()`, `require_service_key` |
+| `rio-auth` | Argon2 hasher, `JwtTokens`/`Principal` (framework-free), `principal_dependency()`, `require_service_key` (FastAPI, loaded lazily) |
+| `rio-domain` / `rio-adapters` | the `api` service's domain + SQLAlchemy adapters, shared with the `admin` CLI |
 | `rio-native` | lld-linked C extension with pure-Python fallback |
 
 ## Boundaries that make them independent
@@ -75,9 +77,10 @@ first Alembic revision, and regenerates `compose*.yaml` + `docker-bake.services.
 `[tool.rio.service]` in `apps/<name>/pyproject.toml` is the single source of truth: `module`, `port`, `database`,
 `database_env`, `depends_on`, and `[tool.rio.service.env]` (extra container env). Everything else is derived.
 
-## Add a shared package
-Create `packages/<name>/pyproject.toml` (hatchling, `src/rio_<name>`), add it to the workspace `dependencies`/`sources`, then
-run `scripts/generate.sh` - it updates the manifest bind-mounts in the Dockerfile (CI fails if you forget).
+## Add a shared lib
+Create `libs/<name>/pyproject.toml` (hatchling, `src/rio_<name>`), add it to the workspace `dependencies`/`sources`, add its
+import rules to `LIBS` in `tooling/boundaries.py`, then run `scripts/generate.sh` - it updates the manifest bind-mounts in
+the Dockerfile and writes the lib's `ruff.toml` (CI fails if you forget).
 
 ## Checklist for a new service (what the template already gives you)
 `create_service_app` (probes, problem+json, request ids, docs) - `database_lifespan` with its own metadata - settings

@@ -77,7 +77,7 @@ run = "scripts/docker.sh staging up"
 
 [tasks.lld]
 description = "Prove lld links (all profiles) and rebuild the native extension"
-run = ["scripts/lld-doctor.sh packages/native release", "scripts/native.sh release"]
+run = ["scripts/lld-doctor.sh libs/native release", "scripts/native.sh release"]
 
 [tasks.affected]
 description = "Projects affected by the current change (vs origin/main)"

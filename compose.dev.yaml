@@ -10,7 +10,7 @@ services:
       RIO_DEBUG: "true"
     volumes:
       - ./apps/api/src:/workspace/apps/api/src
-      - ./packages:/workspace/packages
+      - ./libs:/workspace/libs
     working_dir: /workspace
   api-migrate:
     working_dir: /workspace
@@ -24,7 +24,7 @@ services:
       RIO_DEBUG: "true"
     volumes:
       - ./apps/billing/src:/workspace/apps/billing/src
-      - ./packages:/workspace/packages
+      - ./libs:/workspace/libs
     working_dir: /workspace
   billing-migrate:
     working_dir: /workspace
@@ -38,7 +38,7 @@ services:
       RIO_DEBUG: "true"
     volumes:
       - ./apps/catalog/src:/workspace/apps/catalog/src
-      - ./packages:/workspace/packages
+      - ./libs:/workspace/libs
     working_dir: /workspace
   catalog-migrate:
     working_dir: /workspace
@@ -52,7 +52,7 @@ services:
       RIO_DEBUG: "true"
     volumes:
       - ./apps/orders/src:/workspace/apps/orders/src
-      - ./packages:/workspace/packages
+      - ./libs:/workspace/libs
     working_dir: /workspace
   orders-migrate:
     working_dir: /workspace

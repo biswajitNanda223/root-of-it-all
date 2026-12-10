@@ -5,4 +5,4 @@ pick_service "$@"
 dx_prefix "${APP_ENV:-development}"
 exec "${DX[@]}" uv run --package "$SERVICE" uvicorn "$(svc module)" --factory \
   --host "${HOST:-0.0.0.0}" --port "${PORT:-$(svc port)}" --reload \
-  --reload-dir "apps/$SERVICE/src" --reload-dir packages "${REST[@]}"
+  --reload-dir "apps/$SERVICE/src" --reload-dir libs "${REST[@]}"

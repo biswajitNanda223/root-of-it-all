@@ -7,7 +7,7 @@ from alembic import context
 from sqlalchemy.engine import Connection
 from sqlalchemy.ext.asyncio import create_async_engine
 
-from app.infrastructure.models import Base
+from rio_adapters.models import Base
 from rio_core.config import get_settings
 
 config = context.config

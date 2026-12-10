@@ -1,4 +1,24 @@
 # Changelog
+## Unreleased - apps/libs layout, every open PR merged
+- **apps/libs layout** (PR #13): `packages/` is now `libs/`. The API's domain (entities, ports, services) moved from
+  `apps/api` to `libs/domain` (`rio-domain`) and its SQLAlchemy models/repositories to `libs/adapters`
+  (`rio-adapters`); `apps/api` is a thin HTTP shell. `rio-native`, `rio-web` and `rio-auth` moved to `libs/` too.
+  See ADR 0011.
+- **New app `apps/admin`**: `rio-admin create-superuser | list-users`, built on the same libs as the API (not a
+  container service). `AuthService.ensure_superuser` is shared by API startup seeding and the CLI.
+- **Import boundaries enforced**: a generated `ruff.toml` per project (`tooling/boundaries.py`, rule `TID251`) bans
+  libs → apps, app → app and domain → infrastructure imports; `generate --check` keeps them fresh.
+- `rio-auth` loads its FastAPI dependencies lazily, so its hashing/JWT/`Principal` are framework-free.
+- **Billing service** and the standalone **`distributed-shop/`** project (event-driven gateway, orders, inventory,
+  payments, notifications on Redis), from PR #5.
+- Fix: the gateway's catch-all proxy now has one stable `operationId` per method, so its OpenAPI contract is
+  deterministic (the "contracts are fresh" CI step failed randomly).
+- Fix: Dockerfile passes hadolint at the warning threshold (apt pinning documented, `set --` before sourcing,
+  pip removal no longer masks `groupadd`/`useradd` failures).
+- CI builds images only for registered services, so non-service apps (the CLI) never enter the image matrix.
+- Dependencies: alembic 1.20.1, pydantic 2.14.2, pydantic-settings 2.16.2, pytest-asyncio 1.4.1.post1,
+  ruff 0.17.3; GitHub Actions checkout v7, setup-uv v7, build-push-action v7, setup-buildx-action v4.
+
 ## 0.4.0 - multi-project monorepo
 - **Services**: new `catalog` (products, categories, atomic idempotent stock reservation) and `orders` (saga with compensation, state machine, transactional outbox) next to the identity `api`; each with its own DB, `Base`/metadata, Alembic (per-service version table), DI composition root, settings and tests.
 - **Shared packages**: `rio-web` (`create_service_app`, `database_lifespan`, DI backbone, problem+json, probes), `rio-auth` (Argon2, JWT `Principal`, service-key guard); `CoreSettings` base with per-service DB env vars; `rio_db.Base` replaced by per-service metadata.

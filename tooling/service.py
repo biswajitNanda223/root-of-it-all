@@ -2,8 +2,9 @@
 
 python tooling/service.py list                       service names
 python tooling/service.py get <svc> <field>          module | port | database | database_env | depends_on ...
-python tooling/service.py generate [--check]         (re)write compose*.yaml, docker-bake.services.hcl and the
-                                                     package-manifest region of the Dockerfile (CI: --check)
+python tooling/service.py generate [--check]         (re)write compose*.yaml, docker-bake.services.hcl, the
+                                                     lib-manifest region of the Dockerfile and every project's
+                                                     ruff.toml import rules (CI: --check)
 """
 
 from __future__ import annotations
@@ -14,6 +15,8 @@ import sys
 import tomllib
 from dataclasses import dataclass, field
 from pathlib import Path
+
+import boundaries  # tooling/boundaries.py: generated per-project ruff.toml import rules
 
 ROOT = Path(__file__).resolve().parent.parent
 BEGIN, END = "# >>> generated: package manifests (tooling/service.py)", "# <<< generated"
@@ -56,8 +59,8 @@ def services() -> list[Service]:
     return out
 
 
-def packages() -> list[str]:
-    return sorted(p.parent.name for p in (ROOT / "packages").glob("*/pyproject.toml"))
+def libs() -> list[str]:
+    return sorted(p.parent.name for p in (ROOT / "libs").glob("*/pyproject.toml"))
 
 
 # ------------------------------------------------------------------------------------------------ generators
@@ -164,7 +167,7 @@ def compose_overlay(env: str, svcs: list[Service]) -> str:
       RIO_DEBUG: "true"
     volumes:
       - ./apps/{s.name}/src:/workspace/apps/{s.name}/src
-      - ./packages:/workspace/packages
+      - ./libs:/workspace/libs
     working_dir: /workspace
   {s.name}-migrate:
     working_dir: /workspace
@@ -225,9 +228,9 @@ def bake_services(svcs: list[Service]) -> str:
 
 def dockerfile_region() -> str:
     lines = [BEGIN]
-    for p in packages():
+    for p in libs():
         lines.append(
-            f"    --mount=type=bind,source=packages/{p}/pyproject.toml,target=packages/{p}/pyproject.toml \\"
+            f"    --mount=type=bind,source=libs/{p}/pyproject.toml,target=libs/{p}/pyproject.toml \\"
         )
     lines.append(END)
     return "\n".join(lines)
@@ -250,6 +253,7 @@ def outputs() -> dict[str, str]:
     }
     if (ROOT / "Dockerfile").exists() and BEGIN in (ROOT / "Dockerfile").read_text():
         files["Dockerfile"] = patched_dockerfile()
+    files.update(boundaries.outputs())
     return files
 
 

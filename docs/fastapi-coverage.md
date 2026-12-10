@@ -25,7 +25,7 @@ Every topic of the official docs (<https://fastapi.tiangolo.com>) has a runnable
 | Security: OAuth2 password + JWT, hashing | `api/v1/auth.py`, `infrastructure/security.py` |
 | Security: API key, HTTP Basic, OAuth2 **scopes** | `playground/security_demo.py` |
 | Middleware, CORS | `app/middleware.py`, `app/main.py` |
-| SQL databases (async SQLAlchemy 2) | `packages/db`, `infrastructure/*` |
+| SQL databases (async SQLAlchemy 2) | `libs/db`, `infrastructure/*` |
 | Bigger applications (routers, `include_router`, versioning) | `api/router.py`, `playground/router.py` |
 | Background tasks | `api/v1/auth.py`, `advanced.py`, `shop.py::pay_order` |
 | Metadata & docs URLs, static files | `app/openapi.py`, `app/main.py`, `playground/router.py` |
@@ -49,7 +49,7 @@ Every topic of the official docs (<https://fastapi.tiangolo.com>) has a runnable
 | OpenAPI **webhooks** | `playground/router.py` (`app.webhooks`) |
 | Sub-applications / mounts | `playground/subapp.py` (`/subapi/docs`) |
 | Behind a proxy (`root_path`, `servers`, proxy headers) | `RIO_PUBLIC_URL`, `scripts/start.sh` |
-| Settings & env vars | `packages/core/.../config.py` |
+| Settings & env vars | `libs/core/.../config.py` |
 | Testing WebSockets / events | `tests/integration/test_playground.py` |
 
 ## Deployment topics

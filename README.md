@@ -9,9 +9,12 @@ and a light multi-stage **Docker** build (dev → staging → prod) that links n
 │   ├── api/             identity (JWT) + playground      :8000   own DB, own Alembic
 │   ├── catalog/         products & stock reservation     :8001   own DB, own Alembic
 │   ├── orders/          order saga + outbox → catalog    :8002   own DB, own Alembic
-│   └── billing/         invoices (made with new-service) :8003   own DB, own Alembic
-├── packages/
+│   ├── billing/         invoices (made with new-service) :8003   own DB, own Alembic
+│   └── admin/           rio-admin CLI (no HTTP) on the API's libs
+├── libs/
 │   ├── core/  db/       settings · errors · logging · async SQLAlchemy unit of work
+│   ├── domain/          the API's entities, ports, use cases (framework-free)
+│   ├── adapters/        the API's SQLAlchemy models/repos + service wiring
 │   ├── web/             create_service_app(): middleware, problem+json, probes, DB lifespan, DI backbone
 │   ├── auth/            Argon2, JWT principal, service-key guard
 │   └── native/          C extension (lld-linked) with pure-Python fallback
@@ -24,6 +27,9 @@ and a light multi-stage **Docker** build (dev → staging → prod) that links n
 ├── .env.development     plaintext dev defaults; .env.staging/.env.production are dotenvx-ENCRYPTED
 └── mise.toml            tool pins (python, uv, node, dotenvx), tasks
 ```
+
+**apps vs libs:** apps import libs, libs never import apps, apps never import each other, and the domain never
+imports adapters - enforced by generated per-project `ruff.toml` files. See [Architecture](docs/architecture.md).
 
 **Add another project in one command:** `scripts/new-service.sh billing` — see [docs/services.md](docs/services.md).
 
@@ -55,6 +61,7 @@ scripts/check.sh        # lint + mypy --strict + tests(+coverage) + migration dr
 | `scripts/lld-doctor.sh` `native.sh` | prove lld links / rebuild the C extension under a profile |
 | `scripts/affected.sh` | which workspace projects the current change touches |
 | `scripts/lock.sh [--upgrade]` | refresh `uv.lock` |
+| `uv run rio-admin <create-superuser\|list-users>` | operator CLI (`apps/admin`), same libs as the API |
 
 Each is also a mise task (`mise run check`, `mise run docker:staging`, …).
 

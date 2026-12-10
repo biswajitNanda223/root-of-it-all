@@ -3,7 +3,7 @@
 **Why**: linking dominates native build time and is never cached by uv. lld is 2-10x faster than GNU ld and
 supports ThinLTO, ICF and section GC, which also shrink the artifact.
 
-**Where native code exists**: `packages/native` - a small CPython C extension (`fnv1a64`, used by uploads) with a
+**Where native code exists**: `libs/native` - a small CPython C extension (`fnv1a64`, used by uploads) with a
 pure-Python fallback (`optional=True`, so no compiler = still works). It is the real, tested showcase; any future
 Rust/maturin or cffi dependency inherits the same flags.
 
@@ -12,7 +12,7 @@ Rust/maturin or cffi dependency inherits the same flags.
 base.env              repo-wide: CC/CXX=clang, LDSHARED, -fuse-ld=lld, relro/now, stack protector, RUSTFLAGS
 profiles/dev.env      -O0 -g, compressed debug sections          (fast edit-link loop)
 profiles/release.env  -O2, ThinLTO (+cache dir), --gc-sections, --icf=safe, build-id=sha1, Rust LTO
-<project>/lld.env     per-project override, e.g. packages/native/lld.env: -fvisibility=hidden, --exclude-libs
+<project>/lld.env     per-project override, e.g. libs/native/lld.env: -fvisibility=hidden, --exclude-libs
 ```
 `tooling/lld/load.sh <project> [profile]` composes the layers. It is used identically by
 `scripts/_lib.sh` (every script), the `Dockerfile` (per-project, per-stage) and CI.
@@ -29,7 +29,7 @@ uv caches built wheels by source, not by flags - use `scripts/native.sh` after c
 
 ## Docker
 Build args: `LLD_PROFILE` (default `release`; `dev` target uses `dev`). The `deps` stage compiles third-party
-sdists under the repo layer; the `builder` stage builds `rio-native` under `packages/native/lld.env`, then `api`
+sdists under the repo layer; the `builder` stage builds `rio-native` under `libs/native/lld.env`, then `api`
 under `apps/api/lld.env`. BuildKit cache mounts keep uv downloads and the ThinLTO cache (`/cache/lld`) warm.
 Compiled extensions are `strip --strip-unneeded`'d; compilers never reach the runtime image.
 

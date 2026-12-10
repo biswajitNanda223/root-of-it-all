@@ -1,7 +1,7 @@
 #!/usr/bin/env bash
 # Prove lld is the linker: lld-doctor.sh [project-dir] [profile]. Exits non-zero if it isn't.
 source "$(dirname "$0")/_lib.sh"
-PROJECT="${1:-packages/native}"; PROFILE="${2:-${LLD_PROFILE:-dev}}"
+PROJECT="${1:-libs/native}"; PROFILE="${2:-${LLD_PROFILE:-dev}}"
 need clang; need ld.lld; need readelf
 use_lld "$PROJECT" "$PROFILE"
 log "lld $(ld.lld --version | head -1)"

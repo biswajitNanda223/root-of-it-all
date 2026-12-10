@@ -198,9 +198,9 @@ async def test_orders_degrade_gracefully_when_catalog_is_down(tmp_path: Path) ->
 
 
 async def test_each_service_only_creates_its_own_tables(platform: Platform) -> None:
-    from app.infrastructure.models import Base as IdentityBase
     from catalog_service.infrastructure.models import Base as CatalogBase
     from orders_service.infrastructure.models import Base as OrdersBase
+    from rio_adapters import Base as IdentityBase
 
     tables = [set(b.metadata.tables) for b in (IdentityBase, CatalogBase, OrdersBase)]
     assert tables[0].isdisjoint(tables[1])

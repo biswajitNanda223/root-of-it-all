@@ -1,14 +1,16 @@
 [project]
 name = "api"
 version = "0.1.0"
-description = "Public HTTP API (FastAPI)."
+description = "Public HTTP API (FastAPI). A thin shell: HTTP, DI wiring, startup, migrations."
 requires-python = ">=3.12"
+# Declare only what this app imports directly; Argon2/JWT (rio-auth) arrive through rio-adapters.
 dependencies = [
   "rio-core",
   "rio-db",
   "rio-native",
   "rio-web",
-  "rio-auth",
+  "rio-domain",
+  "rio-adapters",
   "fastapi[standard]>=0.115",
   "sqlalchemy[asyncio]>=2.0.36",
   "aiosqlite>=0.20",
@@ -21,7 +23,8 @@ rio-core = { workspace = true }
 rio-db = { workspace = true }
 rio-native = { workspace = true }
 rio-web = { workspace = true }
-rio-auth = { workspace = true }
+rio-domain = { workspace = true }
+rio-adapters = { workspace = true }
 
 [build-system]
 requires = ["hatchling"]

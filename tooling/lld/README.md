@@ -9,7 +9,7 @@ Layering (later wins), loaded by `scripts/_lib.sh::use_lld <project> [profile]`:
 |---|---|---|
 | 1 | `tooling/lld/base.env` | compiler + lld selection, hardening flags for the whole repo |
 | 2 | `tooling/lld/profiles/<profile>.env` | `dev` (fast links, debug info) or `release` (ICF, GC, ThinLTO) |
-| 3 | `<project dir>/lld.env` | per-project override, e.g. `packages/native/lld.env` |
+| 3 | `<project dir>/lld.env` | per-project override, e.g. `libs/native/lld.env` |
 
 The same files are copied into the Docker `toolchain` stage and loaded by `tooling/lld/load.sh`, so a project's
 flags are identical in every environment. Profile is chosen with `LLD_PROFILE` (default `dev` locally, `release`

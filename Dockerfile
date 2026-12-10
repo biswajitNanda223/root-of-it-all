@@ -39,25 +39,27 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=pyproject.toml,target=pyproject.toml \
     --mount=type=bind,source=apps/${SERVICE}/pyproject.toml,target=apps/${SERVICE}/pyproject.toml \
 # >>> generated: package manifests (tooling/service.py)
-    --mount=type=bind,source=packages/auth/pyproject.toml,target=packages/auth/pyproject.toml \
-    --mount=type=bind,source=packages/core/pyproject.toml,target=packages/core/pyproject.toml \
-    --mount=type=bind,source=packages/db/pyproject.toml,target=packages/db/pyproject.toml \
-    --mount=type=bind,source=packages/native/pyproject.toml,target=packages/native/pyproject.toml \
-    --mount=type=bind,source=packages/web/pyproject.toml,target=packages/web/pyproject.toml \
+    --mount=type=bind,source=libs/adapters/pyproject.toml,target=libs/adapters/pyproject.toml \
+    --mount=type=bind,source=libs/auth/pyproject.toml,target=libs/auth/pyproject.toml \
+    --mount=type=bind,source=libs/core/pyproject.toml,target=libs/core/pyproject.toml \
+    --mount=type=bind,source=libs/db/pyproject.toml,target=libs/db/pyproject.toml \
+    --mount=type=bind,source=libs/domain/pyproject.toml,target=libs/domain/pyproject.toml \
+    --mount=type=bind,source=libs/native/pyproject.toml,target=libs/native/pyproject.toml \
+    --mount=type=bind,source=libs/web/pyproject.toml,target=libs/web/pyproject.toml \
 # <<< generated
     set -- "" "$LLD_PROFILE" && . tooling/lld/load.sh \
     && uv sync --frozen --no-dev --no-install-workspace --package "$SERVICE"
 
 # =============================================================== builder
-# Shared packages + this service, built under the layered lld env: repo -> profile -> packages/native -> this service.
+# Shared libs + this service, built under the layered lld env: repo -> profile -> libs/native -> this service.
 FROM deps AS builder
 ARG SERVICE=api
 COPY pyproject.toml uv.lock ./
-COPY packages packages
+COPY libs libs
 COPY apps/${SERVICE} apps/${SERVICE}
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=cache,target=/cache/lld \
-    set -- "packages/native:apps/${SERVICE}" "$LLD_PROFILE" && . tooling/lld/load.sh \
+    set -- "libs/native:apps/${SERVICE}" "$LLD_PROFILE" && . tooling/lld/load.sh \
     && uv sync --frozen --no-dev --no-editable --package "$SERVICE" \
     # shrink: drop debug symbols from compiled extensions, delete test suites shipped by dependencies
     && find /opt/venv -name '*.so*' -type f -exec strip --strip-unneeded {} + \
@@ -72,11 +74,11 @@ ENV LLD_PROFILE=dev PATH="/opt/venv/bin:$PATH" RIO_ENVIRONMENT=development \
     SERVICE=${SERVICE} SERVICE_MODULE=${SERVICE_MODULE} PORT=${SERVICE_PORT}
 COPY pyproject.toml uv.lock ./
 COPY apps apps
-COPY packages packages
+COPY libs libs
 RUN --mount=type=cache,target=/root/.cache/uv \
-    set -- packages/native dev && . tooling/lld/load.sh && uv sync --frozen
+    set -- libs/native dev && . tooling/lld/load.sh && uv sync --frozen
 EXPOSE ${SERVICE_PORT}
-CMD ["sh", "-c", "exec uvicorn \"$SERVICE_MODULE\" --factory --host 0.0.0.0 --port \"$PORT\" --reload --reload-dir \"apps/$SERVICE/src\" --reload-dir packages"]
+CMD ["sh", "-c", "exec uvicorn \"$SERVICE_MODULE\" --factory --host 0.0.0.0 --port \"$PORT\" --reload --reload-dir \"apps/$SERVICE/src\" --reload-dir libs"]
 
 # ==================================================================== test
 # `docker build --target test .` == run the whole gate inside the image (lint, types, tests for ALL services).
@@ -84,7 +86,7 @@ FROM dev AS test
 COPY tests tests
 COPY scripts scripts
 RUN uv run --frozen ruff check . \
-    && uv run --frozen mypy apps/*/src packages/*/src \
+    && uv run --frozen mypy apps/*/src libs/*/src \
     && uv run --frozen pytest -q
 
 # ================================================================= runtime
