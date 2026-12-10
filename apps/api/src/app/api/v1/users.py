@@ -4,7 +4,7 @@ from fastapi import APIRouter, Depends
 
 from app.api.deps import CurrentUser, SessionDep, SuperUser
 from app.api.schemas import UserRead
-from app.infrastructure.repositories import SqlUserRepository
+from rio_adapters import SqlUserRepository
 from rio_core.pagination import Page, PageParams
 
 router = APIRouter(prefix="/users", tags=["users"])

@@ -1,0 +1,20 @@
+[project]
+name = "shop-payments"
+version = "0.1.0"
+description = "Charges payments (simulated PSP) with retries and dead-letter compensation."
+requires-python = ">=3.12"
+dependencies = ["shop-common", "uvicorn>=0.32"]
+
+[tool.uv.sources]
+shop-common = { workspace = true }
+
+[build-system]
+requires = ["hatchling"]
+build-backend = "hatchling.build"
+
+[tool.hatch.build.targets.wheel]
+packages = ["src/shop_payments"]
+
+[tool.shop.service]
+module = "shop_payments.main:app_factory"
+port = 8003
