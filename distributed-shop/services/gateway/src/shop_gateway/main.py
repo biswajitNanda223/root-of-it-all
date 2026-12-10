@@ -75,14 +75,6 @@ async def limited_principal(
     return who
 
 
-@proxy_router.api_route(
-    "/api/{path:path}",
-    methods=["GET", "POST", "PUT", "PATCH", "DELETE"],
-    response_class=StreamingResponse,
-    summary="Authenticated, rate-limited reverse proxy",
-    description="`/api/orders/...` -> orders, `/api/inventory/...` -> inventory, `/api/payments/...` -> payments, "
-    "`/api/timeline/...` and `/api/stream` -> notifications.",
-)
 async def proxy(
     path: str, request: Request, _: Annotated[Principal, Depends(limited_principal)]
 ) -> StreamingResponse:
@@ -95,6 +87,21 @@ async def proxy(
     if len(body) > settings.max_body_bytes:
         raise NotFoundError("body too large")
     return await forward(upstream, request, "/" + path, body)
+
+
+# One route per method, each with its own operationId. A single multi-method route makes FastAPI reuse one
+# operationId for every method and emit them in set order, so the published contract changed between runs.
+for _method in ("GET", "POST", "PUT", "PATCH", "DELETE"):
+    proxy_router.add_api_route(
+        "/api/{path:path}",
+        proxy,
+        methods=[_method],
+        operation_id=f"proxy_{_method.lower()}",
+        response_class=StreamingResponse,
+        summary="Authenticated, rate-limited reverse proxy",
+        description="`/api/orders/...` -> orders, `/api/inventory/...` -> inventory, "
+        "`/api/payments/...` -> payments, `/api/timeline/...` and `/api/stream` -> notifications.",
+    )
 
 
 # ------------------------------------------------------------------------------------------------ ops

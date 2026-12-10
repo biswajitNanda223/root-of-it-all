@@ -54,7 +54,7 @@
         ],
         "summary": "Authenticated, rate-limited reverse proxy",
         "description": "`/api/orders/...` -> orders, `/api/inventory/...` -> inventory, `/api/payments/...` -> payments, `/api/timeline/...` and `/api/stream` -> notifications.",
-        "operationId": "proxy_api__path__get",
+        "operationId": "proxy_get",
         "parameters": [
           {
             "name": "path",
@@ -88,75 +88,7 @@
         ],
         "summary": "Authenticated, rate-limited reverse proxy",
         "description": "`/api/orders/...` -> orders, `/api/inventory/...` -> inventory, `/api/payments/...` -> payments, `/api/timeline/...` and `/api/stream` -> notifications.",
-        "operationId": "proxy_api__path__get",
-        "parameters": [
-          {
-            "name": "path",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Path"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "delete": {
-        "tags": [
-          "proxy"
-        ],
-        "summary": "Authenticated, rate-limited reverse proxy",
-        "description": "`/api/orders/...` -> orders, `/api/inventory/...` -> inventory, `/api/payments/...` -> payments, `/api/timeline/...` and `/api/stream` -> notifications.",
-        "operationId": "proxy_api__path__get",
-        "parameters": [
-          {
-            "name": "path",
-            "in": "path",
-            "required": true,
-            "schema": {
-              "type": "string",
-              "title": "Path"
-            }
-          }
-        ],
-        "responses": {
-          "200": {
-            "description": "Successful Response"
-          },
-          "422": {
-            "description": "Validation Error",
-            "content": {
-              "application/json": {
-                "schema": {
-                  "$ref": "#/components/schemas/HTTPValidationError"
-                }
-              }
-            }
-          }
-        }
-      },
-      "patch": {
-        "tags": [
-          "proxy"
-        ],
-        "summary": "Authenticated, rate-limited reverse proxy",
-        "description": "`/api/orders/...` -> orders, `/api/inventory/...` -> inventory, `/api/payments/...` -> payments, `/api/timeline/...` and `/api/stream` -> notifications.",
-        "operationId": "proxy_api__path__get",
+        "operationId": "proxy_post",
         "parameters": [
           {
             "name": "path",
@@ -190,7 +122,75 @@
         ],
         "summary": "Authenticated, rate-limited reverse proxy",
         "description": "`/api/orders/...` -> orders, `/api/inventory/...` -> inventory, `/api/payments/...` -> payments, `/api/timeline/...` and `/api/stream` -> notifications.",
-        "operationId": "proxy_api__path__get",
+        "operationId": "proxy_put",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "patch": {
+        "tags": [
+          "proxy"
+        ],
+        "summary": "Authenticated, rate-limited reverse proxy",
+        "description": "`/api/orders/...` -> orders, `/api/inventory/...` -> inventory, `/api/payments/...` -> payments, `/api/timeline/...` and `/api/stream` -> notifications.",
+        "operationId": "proxy_patch",
+        "parameters": [
+          {
+            "name": "path",
+            "in": "path",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "title": "Path"
+            }
+          }
+        ],
+        "responses": {
+          "200": {
+            "description": "Successful Response"
+          },
+          "422": {
+            "description": "Validation Error",
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/HTTPValidationError"
+                }
+              }
+            }
+          }
+        }
+      },
+      "delete": {
+        "tags": [
+          "proxy"
+        ],
+        "summary": "Authenticated, rate-limited reverse proxy",
+        "description": "`/api/orders/...` -> orders, `/api/inventory/...` -> inventory, `/api/payments/...` -> payments, `/api/timeline/...` and `/api/stream` -> notifications.",
+        "operationId": "proxy_delete",
         "parameters": [
           {
             "name": "path",
