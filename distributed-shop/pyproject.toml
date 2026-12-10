@@ -1,0 +1,191 @@
+[project]
+name = "distributed-shop"
+version = "0.1.0"
+description = "Event-driven distributed system: gateway + orders/inventory/payments/notifications over Redis Streams."
+readme = "README.md"
+requires-python = ">=3.12"
+dependencies = [
+  "shop-common",
+  "shop-gateway",
+  "shop-orders",
+  "shop-inventory",
+  "shop-payments",
+  "shop-notifications",
+]
+
+# ------------------------------------------------------------------ uv workspace
+[tool.uv]
+package = false
+default-groups = ["dev"]
+
+[tool.uv.workspace]
+members = ["libs/*", "services/*"]
+
+[tool.uv.sources]
+shop-common = { workspace = true }
+shop-gateway = { workspace = true }
+shop-orders = { workspace = true }
+shop-inventory = { workspace = true }
+shop-payments = { workspace = true }
+shop-notifications = { workspace = true }
+
+[dependency-groups]
+dev = [
+  "poethepoet>=0.31",
+  "pytest>=8.3",
+  "pytest-asyncio>=0.24",
+  "pytest-cov>=6.0",
+  "ruff>=0.8",
+  "mypy>=1.13",
+  "httpx>=0.28",
+]
+
+# ------------------------------------------------------------------ tooling
+[tool.ruff]
+line-length = 100
+target-version = "py312"
+src = ["libs/shop_common/src", "services/*/src", ".", "tests", "tools"]
+
+[tool.ruff.lint]
+select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "S", "C4", "PT", "RUF", "N", "TID"]
+ignore = ["B008", "E501", "S101", "S104"]
+
+[tool.ruff.lint.per-file-ignores]
+"**/tests/**" = ["S105", "S106", "S311"]
+"tests/**" = ["S105", "S106", "S311", "S603", "S607"]
+"tools/**" = ["S603", "S607", "S311"]
+"**/shop_common/testing.py" = ["S603", "S607", "ASYNC109"]
+"tests/integration/conftest.py" = ["ASYNC109"]
+
+[tool.ruff.lint.isort]
+known-first-party = [
+  "tools",
+  "shop_common", "shop_gateway", "shop_orders", "shop_inventory", "shop_payments", "shop_notifications",
+]
+
+[tool.mypy]
+python_version = "3.12"
+strict = true
+plugins = ["pydantic.mypy"]
+mypy_path = [
+  "libs/shop_common/src", "services/gateway/src", "services/orders/src", "services/inventory/src",
+  "services/payments/src", "services/notifications/src",
+]
+explicit_package_bases = true
+
+[tool.pytest.ini_options]
+pythonpath = ["."]  # lets tests import `tools` (cluster supervisor, client)
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
+testpaths = ["libs/shop_common/tests", "services", "tests/integration"]  # e2e: `poe e2e`
+addopts = "-ra --strict-markers --import-mode=importlib"
+markers = [
+  "redis: needs a real redis-server binary (skipped when absent)",
+  "e2e: boots the whole cluster as separate OS processes (poe e2e)",
+]
+
+[tool.coverage.run]
+source = ["libs/shop_common/src", "services"]
+branch = true
+
+# ======================================================================================= Poe the Poet
+# Run with `uv run poe <task>` (or `poe <task>` if installed as a tool). `uv run poe` lists everything.
+[tool.poe]
+verbosity = 0
+
+[tool.poe.env]
+SHOP_LOG_LEVEL = "INFO"
+PYTHONUNBUFFERED = "1"
+
+# ---------------------------------------------------------------------------------- run the system
+[tool.poe.tasks.up]
+help = "Boot Redis + gateway + 4 services as real processes (Ctrl-C stops). Gateway on :8080"
+cmd = "python -m tools.cluster up"
+
+[tool.poe.tasks."up:fresh"]
+help = "Same as `up`, but wipe all databases first"
+cmd = "python -m tools.cluster up --fresh"
+
+[tool.poe.tasks.demo]
+help = "Boot a cluster, then run the guided scenarios (happy path, compensation, retries, chaos)"
+cmd = "python -m tools.demo"
+
+[tool.poe.tasks."demo:attach"]
+help = "Run the guided scenarios against an already running `poe up` (gateway URL optional)"
+cmd = "python -m tools.demo --attach ${url}"
+args = [{ name = "url", positional = true, default = "http://127.0.0.1:8080" }]
+
+[tool.poe.tasks.svc]
+help = "Run ONE service with auto-reload: poe svc orders   (needs Redis: `poe redis`)"
+cmd = "uvicorn shop_${service}.main:app_factory --factory --reload --port ${port} --log-level info"
+args = [
+  { name = "service", positional = true, required = true, help = "gateway | orders | inventory | payments | notifications" },
+  { name = "port", options = ["--port", "-p"], default = "8000", help = "listen port" },
+]
+
+[tool.poe.tasks.redis]
+help = "Run a local Redis on :6379 (no persistence) for `poe svc`"
+cmd = "redis-server --port 6379 --save '' --appendonly no"
+
+# ------------------------------------------------------------------------------------ quality gates
+[tool.poe.tasks.fmt]
+help = "Auto-fix lint issues and format"
+sequence = [{ cmd = "ruff check . --fix" }, { cmd = "ruff format ." }]
+
+[tool.poe.tasks.lint]
+help = "Ruff lint + format check"
+sequence = [{ cmd = "ruff check ." }, { cmd = "ruff format --check ." }]
+
+[tool.poe.tasks.types]
+help = "mypy --strict over every package"
+cmd = "mypy libs/shop_common/src services/gateway/src services/orders/src services/inventory/src services/payments/src services/notifications/src tools"
+
+[tool.poe.tasks.test]
+help = "Unit + integration tests (in-process cluster, real Redis for the bus contract). Extra args go to pytest"
+cmd = "pytest"
+
+[tool.poe.tasks."test:fast"]
+help = "Only the fast in-memory tests (no Redis needed)"
+cmd = "pytest -m 'not redis'"
+
+[tool.poe.tasks."test:redis"]
+help = "Only the tests that run against a real redis-server"
+cmd = "pytest -m redis"
+
+[tool.poe.tasks.e2e]
+help = "End-to-end + chaos tests: real processes, real Redis (kill -9, broker outage, breakers, replicas)"
+cmd = "pytest tests/e2e -m e2e -p no:cacheprovider"
+
+[tool.poe.tasks.cov]
+help = "Tests with a coverage report"
+cmd = "pytest --cov --cov-report=term-missing"
+
+[tool.poe.tasks.check]
+help = "The CI gate: lint -> types -> tests"
+sequence = ["lint", "types", "test"]
+
+[tool.poe.tasks."check:all"]
+help = "Everything, including the slow end-to-end chaos suite"
+sequence = ["check", "e2e"]
+
+# ------------------------------------------------------------------------------------------ docs/ops
+[tool.poe.tasks.openapi]
+help = "Write every service's OpenAPI schema to docs/openapi/<service>.json"
+script = "tools.export_openapi:main"
+
+[tool.poe.tasks."compose:up"]
+help = "Build images and start the whole stack with Docker Compose (gateway on :8080)"
+cmd = "docker compose up --build -d --wait"
+
+[tool.poe.tasks."compose:down"]
+help = "Stop the Compose stack (add -v to drop volumes)"
+cmd = "docker compose down"
+
+[tool.poe.tasks."compose:logs"]
+help = "Follow the Compose logs (optionally one service)"
+cmd = "docker compose logs -f ${service}"
+args = [{ name = "service", positional = true, default = "" }]
+
+[tool.poe.tasks.clean]
+help = "Remove caches, coverage and local data"
+shell = "rm -rf .pytest_cache .mypy_cache .ruff_cache .coverage htmlcov .data"

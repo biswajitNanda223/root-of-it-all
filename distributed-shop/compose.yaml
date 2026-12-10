@@ -1,0 +1,84 @@
+# The whole system:  docker compose up --build   (or: uv run poe compose:up)   Gateway: http://localhost:8080/docs
+# Every service owns its SQLite database on its own volume (database-per-service); Redis (AOF on) is the event log.
+name: shop
+
+x-service: &service
+  restart: unless-stopped
+  init: true
+  stop_grace_period: 20s
+  read_only: true
+  tmpfs: [/tmp]
+  cap_drop: [ALL]
+  security_opt: ["no-new-privileges:true"]
+  environment: &env
+    SHOP_REDIS_URL: redis://redis:6379/0
+    SHOP_JWT_SECRET: ${SHOP_JWT_SECRET:-dev-only-secret-change-me-0123456789abcdef}
+    SHOP_BUS_RETRY_DELAY_MS: "500"
+    SHOP_BUS_MAX_DELIVERIES: "5"
+  depends_on:
+    redis: { condition: service_healthy }
+  healthcheck:
+    test: ["CMD-SHELL", "python -c \"import os,sys,urllib.request as u; sys.exit(u.urlopen('http://127.0.0.1:%s/health/ready' % os.environ['PORT'], timeout=2).status != 200)\""]
+    interval: 5s
+    timeout: 3s
+    retries: 12
+    start_period: 5s
+
+services:
+  redis:
+    image: redis:7-alpine
+    command: ["redis-server", "--appendonly", "yes", "--appendfsync", "everysec", "--save", ""]
+    volumes: [redisdata:/data]
+    healthcheck: { test: ["CMD", "redis-cli", "ping"], interval: 3s, timeout: 2s, retries: 10 }
+    restart: unless-stopped
+
+  orders:
+    <<: *service
+    build: { context: ., args: { SERVICE: orders, PORT: "8001" } }
+    environment: { <<: *env, ORDERS_DATABASE_URL: "sqlite+aiosqlite:////data/orders.db" }
+    volumes: [orders-data:/data]
+
+  inventory:
+    <<: *service
+    build: { context: ., args: { SERVICE: inventory, PORT: "8002" } }
+    environment: { <<: *env, INVENTORY_DATABASE_URL: "sqlite+aiosqlite:////data/inventory.db" }
+    volumes: [inventory-data:/data]
+
+  payments:
+    <<: *service
+    build: { context: ., args: { SERVICE: payments, PORT: "8003" } }
+    environment: { <<: *env, PAYMENTS_DATABASE_URL: "sqlite+aiosqlite:////data/payments.db" }
+    volumes: [payments-data:/data]
+
+  notifications:
+    <<: *service
+    build: { context: ., args: { SERVICE: notifications, PORT: "8004" } }
+    environment: { <<: *env, NOTIFICATIONS_DATABASE_URL: "sqlite+aiosqlite:////data/notifications.db" }
+    volumes: [notifications-data:/data]
+
+  gateway:
+    <<: *service
+    build: { context: ., args: { SERVICE: gateway, PORT: "8080" } }
+    environment:
+      <<: *env
+      SHOP_ORDERS_URL: http://orders:8001
+      SHOP_INVENTORY_URL: http://inventory:8002
+      SHOP_PAYMENTS_URL: http://payments:8003
+      SHOP_NOTIFICATIONS_URL: http://notifications:8004
+    ports: ["8080:8080"]   # the ONLY published port: everything else is internal
+    depends_on:
+      redis: { condition: service_healthy }
+      orders: { condition: service_healthy }
+      inventory: { condition: service_healthy }
+      payments: { condition: service_healthy }
+      notifications: { condition: service_healthy }
+
+  # Scale a stateless consumer horizontally (same consumer group, shared load):
+  #   docker compose up -d --scale payments=3   (SQLite is single-node; use Postgres for multi-replica DB writes)
+
+volumes:
+  redisdata:
+  orders-data:
+  inventory-data:
+  payments-data:
+  notifications-data:
