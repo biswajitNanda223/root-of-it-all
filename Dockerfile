@@ -13,7 +13,9 @@ ARG PYTHON_VERSION=3.13
 FROM python:${PYTHON_VERSION}-slim-bookworm AS toolchain
 SHELL ["/bin/bash", "-euo", "pipefail", "-c"]
 COPY --from=ghcr.io/astral-sh/uv:0.11 /uv /uvx /bin/
-# clang + lld + binutils(strip). Build-only: never copied into runtime.
+# clang + lld + binutils(strip). Build-only: never copied into runtime. Versions are not pinned on purpose:
+# Debian rotates them out of the mirror, which would break rebuilds; this stage never reaches runtime.
+# hadolint ignore=DL3008
 RUN --mount=type=cache,target=/var/cache/apt,sharing=locked \
     --mount=type=cache,target=/var/lib/apt,sharing=locked \
     rm -f /etc/apt/apt.conf.d/docker-clean \
@@ -43,7 +45,7 @@ RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=bind,source=packages/native/pyproject.toml,target=packages/native/pyproject.toml \
     --mount=type=bind,source=packages/web/pyproject.toml,target=packages/web/pyproject.toml \
 # <<< generated
-    . tooling/lld/load.sh "" "$LLD_PROFILE" \
+    set -- "" "$LLD_PROFILE" && . tooling/lld/load.sh \
     && uv sync --frozen --no-dev --no-install-workspace --package "$SERVICE"
 
 # =============================================================== builder
@@ -55,7 +57,7 @@ COPY packages packages
 COPY apps/${SERVICE} apps/${SERVICE}
 RUN --mount=type=cache,target=/root/.cache/uv \
     --mount=type=cache,target=/cache/lld \
-    . tooling/lld/load.sh "packages/native:apps/${SERVICE}" "$LLD_PROFILE" \
+    set -- "packages/native:apps/${SERVICE}" "$LLD_PROFILE" && . tooling/lld/load.sh \
     && uv sync --frozen --no-dev --no-editable --package "$SERVICE" \
     # shrink: drop debug symbols from compiled extensions, delete test suites shipped by dependencies
     && find /opt/venv -name '*.so*' -type f -exec strip --strip-unneeded {} + \
@@ -72,7 +74,7 @@ COPY pyproject.toml uv.lock ./
 COPY apps apps
 COPY packages packages
 RUN --mount=type=cache,target=/root/.cache/uv \
-    . tooling/lld/load.sh packages/native dev && uv sync --frozen
+    set -- packages/native dev && . tooling/lld/load.sh && uv sync --frozen
 EXPOSE ${SERVICE_PORT}
 CMD ["sh", "-c", "exec uvicorn \"$SERVICE_MODULE\" --factory --host 0.0.0.0 --port \"$PORT\" --reload --reload-dir \"apps/$SERVICE/src\" --reload-dir packages"]
 
@@ -99,7 +101,7 @@ LABEL org.opencontainers.image.title="rio-${SERVICE}" \
 # Non-root user; drop pip (not needed at runtime, smaller attack surface and ~10 MB).
 RUN groupadd --system --gid 10001 app \
     && useradd --system --uid 10001 --gid app --no-create-home --shell /usr/sbin/nologin app \
-    && python -m pip uninstall -y pip >/dev/null 2>&1 || true
+    && { python -m pip uninstall -y pip >/dev/null 2>&1 || true; }
 COPY --from=builder /opt/venv /opt/venv
 COPY --from=builder --chown=app:app /workspace/apps/${SERVICE}/alembic.ini /app/alembic.ini
 COPY --from=builder --chown=app:app /workspace/apps/${SERVICE}/migrations /app/migrations
