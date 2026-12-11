@@ -8,7 +8,8 @@ DESCRIPTION = """
 Production-grade **FastAPI** reference service.
 
 ## Quick tour
-1. `POST /api/v1/auth/register` then `POST /api/v1/auth/token` - use **Authorize** (top right) with the email as *username*.
+1. `POST /api/v1/auth/register` then `POST /api/v1/auth/token` - use **Authorize** (top right)
+   with the email as *username*.
 2. Try `items` (owner-scoped CRUD with pagination), `files` (streamed uploads), `realtime` (SSE / WebSocket).
 3. Explore the **playground** groups: one dummy API per FastAPI docs topic, plus an end-to-end *shop*
    (products → orders → pay → events) that also documents **callbacks** and **webhooks**.

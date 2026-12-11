@@ -11,7 +11,8 @@ _DEV_SECRET = "dev-only-secret-change-me-0123456789abcdef"  # noqa: S105
 class ServiceSettings(BaseSettings):
     """12-factor settings shared by every service. Env prefix `SHOP_`; services add their own fields."""
 
-    # populate_by_name: services alias their database URL env var (ORDERS_DATABASE_URL, ...) and tests pass it by field name
+    # populate_by_name: services alias their database URL env var (ORDERS_DATABASE_URL, ...)
+    # and tests pass it by field name
     model_config = SettingsConfigDict(
         env_prefix="SHOP_", env_file=".env", extra="ignore", populate_by_name=True
     )

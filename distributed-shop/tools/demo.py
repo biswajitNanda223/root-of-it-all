@@ -72,7 +72,8 @@ def scenarios(base_url: str, cluster: Cluster | None) -> None:
     t0 = time.perf_counter()
     r = alice.place([("MUG-001", 2)])
     print(
-        f"    POST /api/orders -> {r.status_code} {r.json()['status']} in {(time.perf_counter() - t0) * 1000:.0f} ms (saga continues asynchronously)"
+        f"    POST /api/orders -> {r.status_code} {r.json()['status']} "
+        f"in {(time.perf_counter() - t0) * 1000:.0f} ms (saga continues asynchronously)"
     )
     o = alice.wait_status(r.json()["id"])
     show_timeline(alice, o["id"], "order.confirmed")
@@ -136,7 +137,8 @@ def scenarios(base_url: str, cluster: Cluster | None) -> None:
     b = alice.place([("PEN-001", 1)], **{"Idempotency-Key": "demo-key-1"})
     result(
         a.json()["id"] == b.json()["id"] and b.status_code == 200,
-        f"same order {a.json()['id'][:8]} (replay answered with {b.status_code}, Idempotent-Replayed={b.headers.get('idempotent-replayed')})",
+        f"same order {a.json()['id'][:8]} (replay answered with {b.status_code}, "
+        f"Idempotent-Replayed={b.headers.get('idempotent-replayed')})",
     )
     alice.wait_status(a.json()["id"])
 
@@ -150,7 +152,8 @@ def scenarios(base_url: str, cluster: Cluster | None) -> None:
     outcomes = [alice.wait_status(i)["status"] for i in ids]
     result(
         outcomes.count("confirmed") == before and alice.stock("BOOK-042") == 0,
-        f"{outcomes.count('confirmed')} confirmed, {outcomes.count('cancelled')} cancelled, stock {alice.stock('BOOK-042')} (never negative)",
+        f"{outcomes.count('confirmed')} confirmed, {outcomes.count('cancelled')} cancelled, "
+        f"stock {alice.stock('BOOK-042')} (never negative)",
     )
 
     if cluster is not None:

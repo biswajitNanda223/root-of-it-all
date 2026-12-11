@@ -224,7 +224,13 @@ class RedisStreamBus:
                             continue
                         deliveries = await self._deliveries(group, msg_id)
                         await self._handle(
-                            group, msg_id, fields, deliveries, handler, types, on_dead_letter
+                            group,
+                            msg_id,
+                            fields,
+                            deliveries=deliveries,
+                            handler=handler,
+                            types=types,
+                            on_dead_letter=on_dead_letter,
                         )
                     # 2) new entries
                     # count=1 on purpose: a prefetched batch would sit idle while we work through it, and a sibling
@@ -235,7 +241,13 @@ class RedisStreamBus:
                     for _, items in resp or []:
                         for msg_id, fields in items:
                             await self._handle(
-                                group, msg_id, fields, 1, handler, types, on_dead_letter
+                                group,
+                                msg_id,
+                                fields,
+                                deliveries=1,
+                                handler=handler,
+                                types=types,
+                                on_dead_letter=on_dead_letter,
                             )
             except asyncio.CancelledError:
                 raise
@@ -255,6 +267,7 @@ class RedisStreamBus:
         group: str,
         msg_id: str,
         fields: dict[str, str],
+        *,
         deliveries: int,
         handler: Handler,
         types: Collection[str] | None,
