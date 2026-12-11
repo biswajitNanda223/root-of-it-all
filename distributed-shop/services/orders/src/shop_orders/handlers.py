@@ -18,31 +18,38 @@ from shop_orders.models import OrderStatus
 from shop_orders.service import apply
 
 
+async def _advance(
+    rt: ServiceRuntime,
+    event: Event,
+    order_id: str,
+    target: OrderStatus,
+    *,
+    reason: str | None = None,
+    total: object | None = None,
+) -> None:
+    """Apply one saga step exactly once per event (the inbox drops redeliveries)."""
+    async with rt.once(event) as s:
+        if s is not None:
+            await apply(s, event, order_id, target, reason=reason, total=total)
+
+
 def register(rt: ServiceRuntime) -> None:
     @rt.on(INVENTORY_RESERVED)
     async def on_reserved(event: Event) -> None:
         p = event.payload(InventoryReserved)
-        async with rt.once(event) as s:
-            if s is not None:
-                await apply(s, event, p.order_id, OrderStatus.reserved, total=p.total)
+        await _advance(rt, event, p.order_id, OrderStatus.reserved, total=p.total)
 
     @rt.on(INVENTORY_REJECTED)
     async def on_rejected(event: Event) -> None:
         p = event.payload(InventoryRejected)
-        async with rt.once(event) as s:
-            if s is not None:
-                await apply(s, event, p.order_id, OrderStatus.cancelled, reason=p.reason)
+        await _advance(rt, event, p.order_id, OrderStatus.cancelled, reason=p.reason)
 
     @rt.on(PAYMENT_SUCCEEDED)
     async def on_paid(event: Event) -> None:
         p = event.payload(PaymentSucceeded)
-        async with rt.once(event) as s:
-            if s is not None:
-                await apply(s, event, p.order_id, OrderStatus.confirmed)
+        await _advance(rt, event, p.order_id, OrderStatus.confirmed)
 
     @rt.on(PAYMENT_FAILED)
     async def on_payment_failed(event: Event) -> None:
         p = event.payload(PaymentFailed)
-        async with rt.once(event) as s:
-            if s is not None:
-                await apply(s, event, p.order_id, OrderStatus.cancelled, reason=p.reason)
+        await _advance(rt, event, p.order_id, OrderStatus.cancelled, reason=p.reason)

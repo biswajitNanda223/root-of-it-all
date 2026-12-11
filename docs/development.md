@@ -45,7 +45,14 @@ In the `api` (whose domain is shared with `admin` through libs):
 2. Adapter in `libs/adapters/src/rio_adapters/`; model change → `scripts/migrate.sh api revision -m "add x"`.
 3. DTO in `apps/api/src/app/api/schemas.py`, router in `api/v1/`, wiring in `api/deps.py`, register in `api/router.py`.
 4. Unit test with fakes in `libs/domain/tests`; adapter tests in `libs/adapters/tests`; HTTP test with `TestClient` in `apps/api/tests`.
-5. `scripts/lint.sh` fails if a layer imports something it must not (see each project's `ruff.toml`).
+5. `uv run poe lint` fails if a layer imports something it must not (see each project's `ruff.toml`), or if a function
+   breaks the repo-wide limits (complexity 8, 12 branches, 6 returns, 50 statements, 5 positional args, lines over 120).
+
+## Lint rules and limits are global
+There is **one** ruff config: `[tool.ruff]` in the root `pyproject.toml`. `apps/*` and `libs/*` inherit it through their
+generated `ruff.toml` (which only adds import bans) and `distributed-shop/` through `extend = "../pyproject.toml"`.
+To change a rule or a limit, edit the root file; every project (and both CI workflows) picks it up. If a function
+genuinely needs an exception, add a targeted `# noqa: <code>` with a reason rather than loosening the limit.
 
 In `catalog` / `orders` / `billing` the same four layers live inside `apps/<name>/src/<name>_service/`
 (`domain/`, `services/`, `infrastructure/`, `api/`), and migrations run with `scripts/migrate.sh <name> ...`.

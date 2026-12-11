@@ -40,6 +40,7 @@ async def file_path(file_path: str) -> dict[str, str]:
 
 @router.get("/query", summary="Query parameters: defaults, constraints, aliases, lists")
 async def query_params(
+    *,
     q: Annotated[
         str | None,
         Query(min_length=3, max_length=50, pattern=r"^[\w ]+$", description="Search text"),

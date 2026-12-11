@@ -59,6 +59,15 @@ def services() -> list[Service]:
     return out
 
 
+def _healthcheck(port: int) -> str:
+    """Compose healthcheck command: a stdlib-only readiness probe (no curl in the slim image)."""
+    probe = (
+        "import urllib.request as u,sys; "
+        f"sys.exit(u.urlopen('http://127.0.0.1:{port}/health/ready', timeout=2).status != 200)"
+    )
+    return f'["CMD", "python", "-c", "{probe}"]'
+
+
 def libs() -> list[str]:
     return sorted(p.parent.name for p in (ROOT / "libs").glob("*/pyproject.toml"))
 
@@ -138,7 +147,7 @@ def compose_base(svcs: list[Service]) -> str:
       {s.name}-migrate:
         condition: service_completed_successfully
 {dep_lines}    healthcheck:
-      test: ["CMD", "python", "-c", "import urllib.request as u,sys; sys.exit(u.urlopen('http://127.0.0.1:{s.port}/health/ready', timeout=2).status != 200)"]
+      test: {_healthcheck(s.port)}
       interval: 10s
       timeout: 3s
       retries: 6

@@ -19,7 +19,10 @@ def _now() -> datetime:
 
 
 def new_metadata() -> MetaData:
-    """Each service builds its own `Base(DeclarativeBase)` on a fresh MetaData, so tables never leak between services."""
+    """Each service builds its own `Base(DeclarativeBase)` on a fresh MetaData.
+
+    Tables therefore never leak between services.
+    """
     return MetaData(naming_convention=NAMING_CONVENTION)
 
 
