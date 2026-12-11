@@ -17,6 +17,7 @@ dependencies = [
 [tool.uv]
 package = false
 default-groups = ["dev"]
+required-version = ">=0.11"   # same floor as the root pyproject.toml
 
 [tool.uv.workspace]
 members = ["libs/*", "services/*"]
@@ -35,25 +36,26 @@ dev = [
   "pytest>=8.3",
   "pytest-asyncio>=0.24",
   "pytest-cov>=6.0",
-  "ruff>=0.8",
+  "ruff>=0.17.6",
   "mypy>=1.13",
   "httpx>=0.28",
 ]
 
 # ------------------------------------------------------------------ tooling
 [tool.ruff]
-line-length = 100
-target-version = "py312"
+# Inherits the repo-wide ruff config (rules, complexity limits) from the root; only shop-specific
+# settings live here. Keys set below replace the root's value for that key.
+extend = "../pyproject.toml"
 src = ["libs/shop_common/src", "services/*/src", ".", "tests", "tools"]
+extend-exclude = []
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "S", "C4", "PT", "RUF", "N", "TID"]
-ignore = ["B008", "E501", "S101", "S104"]
+ignore = ["B008", "S101", "S104"]  # root's B008 + asserts as invariants, bind-all in containers
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S105", "S106", "S311"]
-"tests/**" = ["S105", "S106", "S311", "S603", "S607"]
-"tools/**" = ["S603", "S607", "S311"]
+"**/tests/**" = ["S105", "S106", "S311", "PLR0913", "PLR0917"]
+"tests/**" = ["S105", "S106", "S311", "S603", "S607", "PLR0913", "PLR0917"]
+"tools/**" = ["S603", "S607", "S311", "PLR0915"]  # demo/ops scripts read top to bottom
 "**/shop_common/testing.py" = ["S603", "S607", "ASYNC109"]
 "tests/integration/conftest.py" = ["ASYNC109"]
 
@@ -62,7 +64,6 @@ known-first-party = [
   "tools",
   "shop_common", "shop_gateway", "shop_orders", "shop_inventory", "shop_payments", "shop_notifications",
 ]
-
 [tool.mypy]
 python_version = "3.12"
 strict = true

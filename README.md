@@ -53,27 +53,43 @@ their domain inside the app. See [Architecture](docs/architecture.md) and [ADR 0
 ```bash
 mise install              # python 3.13, uv, node, dotenvx   (or install uv yourself)
 scripts/bootstrap.sh      # uv sync --frozen, git hooks
-scripts/dev-all.sh        # every service: :8000 identity, :8001 catalog, :8002 orders, :8003 billing (each has /docs)
-scripts/dev.sh catalog    # ...or just one
-scripts/check.sh          # lint + import rules + mypy --strict + tests (coverage gate) + migration drift + generated files
+uv run poe                # list every task
+uv run poe dev:all        # every service: :8000 identity, :8001 catalog, :8002 orders, :8003 billing (each has /docs)
+uv run poe dev catalog    # ...or just one
+uv run poe check          # lint (rules, complexity, line length, import rules) + mypy --strict + tests + drift checks
+uv run poe check:all      # ...plus the whole distributed-shop gate
+uv run poe shop demo      # any distributed-shop task from the root
 uv run rio-admin create-superuser --email ops@example.com   # operator CLI (asks for the password)
 ```
 
-| Script | What it does |
-|---|---|
-| `scripts/dev.sh [svc]` · `dev-all.sh` · `start.sh [svc]` | reload server(s) / production server (workers, proxy headers) |
-| `scripts/new-service.sh <name>` | scaffold a service: workspace member, Alembic, compose, bake and import rules ([services.md](docs/services.md)) |
-| `scripts/generate.sh` | regenerate compose, bake, Dockerfile manifests and every `ruff.toml` from the registry |
-| `scripts/lint.sh` · `format.sh` · `typecheck.sh` · `test.sh` | ruff (incl. import rules), ruff fix, mypy strict, pytest (`COV=1` for the coverage gate) |
-| `scripts/migrate.sh [svc\|all]` | Alembic per service: `upgrade head`, `revision -m "msg"`, `check` |
-| `scripts/env.sh init\|set\|get\|decrypt\|check` | encrypted env files via dotenvx ([secrets.md](docs/secrets.md)) |
-| `scripts/docker.sh <dev\|staging\|prod> <up\|down\|logs\|build>` | Compose stacks (Postgres with a database per service) |
-| `scripts/export-openapi.sh [svc]` | write `docs/openapi/<svc>.json` contracts (CI fails if stale) |
-| `scripts/affected.sh` | which workspace projects the current change touches (CI builds only those) |
-| `scripts/lld-doctor.sh` · `native.sh` | prove lld links / rebuild the C extension under a profile |
-| `scripts/lock.sh [--upgrade]` | refresh `uv.lock` |
+**One toolchain for the whole repo.** uv everywhere (same minimum version, same ruff and Poe pins in both lockfiles),
+**Poe** as the task runner (`uv run poe <task>` at the root, `uv run poe shop <task>` for distributed-shop), and **one
+ruff config** in the root `pyproject.toml` that every project inherits: lint rules, complexity limits and line length.
 
-Each is also a mise task (`mise run check`, `mise run docker:staging`, …).
+| Limit (ruff) | Value | Rule |
+|---|---|---|
+| Cyclomatic complexity per function | 10 | `C901` |
+| Branches / return statements / statements per function | 12 / 6 / 50 | `PLR0912` / `PLR0911` / `PLR0915` |
+| Positional / total arguments | 5 / 10 | `PLR0917` / `PLR0913` |
+| Line length | formatter wraps at 100; lint fails anything over 120 (strings, comments, docstrings) | `E501` |
+| Import boundaries | generated per project | `TID251` |
+
+| Poe task (script) | What it does |
+|---|---|
+| `dev [svc]` · `dev:all` · `start [svc]` (`scripts/dev.sh` …) | reload server(s) / production server (workers, proxy headers) |
+| `service:new <name>` (`scripts/new-service.sh`) | scaffold a service: workspace member, Alembic, compose, bake and import rules ([services.md](docs/services.md)) |
+| `generate` (`scripts/generate.sh`) | regenerate compose, bake, Dockerfile manifests and every `ruff.toml` from the registry |
+| `lint` · `fmt` · `types` · `test` (`scripts/lint.sh` …) | ruff (rules, complexity, line length, import rules), ruff fix, mypy strict, pytest (`COV=1` for the coverage gate) |
+| `migrate [svc\|all] …` (`scripts/migrate.sh`) | Alembic per service: `upgrade head`, `revision -m "msg"`, `check` |
+| `env init\|set\|get\|decrypt\|check` (`scripts/env.sh`) | encrypted env files via dotenvx ([secrets.md](docs/secrets.md)) |
+| `docker <dev\|staging\|prod> <up\|down\|logs\|build>` (`scripts/docker.sh`) | Compose stacks (Postgres with a database per service) |
+| `openapi [svc]` (`scripts/export-openapi.sh`) | write `docs/openapi/<svc>.json` contracts (CI fails if stale) |
+| `affected` (`scripts/affected.sh`) | which workspace projects the current change touches (CI builds only those) |
+| `lld` (`scripts/lld-doctor.sh` + `native.sh`) | prove lld links / rebuild the C extension under a profile |
+| `lock [--upgrade]` (`scripts/lock.sh`) | refresh `uv.lock` |
+
+Run them as `uv run poe <task> [args]`, as the script directly, or as a mise task (`mise run check`): all three call
+the same script.
 
 ## What's inside
 

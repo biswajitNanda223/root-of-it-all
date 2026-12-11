@@ -1,7 +1,8 @@
 name: distributed-shop
 on:
-  push: { branches: [main], paths: ["distributed-shop/**", ".github/workflows/distributed-shop.yml"] }
-  pull_request: { paths: ["distributed-shop/**", ".github/workflows/distributed-shop.yml"] }
+  # pyproject.toml: distributed-shop's ruff config extends the repo-wide one
+  push: { branches: [main], paths: ["distributed-shop/**", "pyproject.toml", ".github/workflows/distributed-shop.yml"] }
+  pull_request: { paths: ["distributed-shop/**", "pyproject.toml", ".github/workflows/distributed-shop.yml"] }
 concurrency: { group: "shop-${{ github.ref }}", cancel-in-progress: true }
 permissions: { contents: read }
 defaults: { run: { working-directory: distributed-shop } }

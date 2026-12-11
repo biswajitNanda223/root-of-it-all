@@ -1,5 +1,16 @@
 # Changelog
-## Unreleased - apps/libs layout, every open PR merged
+## Unreleased
+### One toolchain for the whole repo
+- **Poe the Poet at the root**: `uv run poe <task>` wraps every `scripts/*.sh`; `uv run poe shop <task>` forwards to
+  distributed-shop and `uv run poe check:all` runs both gates. Root CI now runs its gate through Poe.
+- **One ruff config**: distributed-shop extends the root `pyproject.toml` instead of keeping its own copy.
+- **Complexity and length limits** for every project: McCabe 10 (`C901`), branches 12, returns 6, statements 50,
+  positional args 5, total args 10 (`PLR09xx`); line length enforced (`E501`) at 120 with the formatter at 100.
+- uv: same `required-version = ">=0.11"` in both projects; ruff 0.17.6 and poethepoet 0.49.0 pinned in both locks.
+- Fixes for the new limits: keyword-only args for the playground query demo and the event bus handler; seven
+  over-long strings/comments rewrapped (API description text unchanged when rendered).
+
+### apps/libs layout, every open PR merged
 - **apps/libs layout** (PR #13): `packages/` is now `libs/`. The API's domain (entities, ports, services) moved from
   `apps/api` to `libs/domain` (`rio-domain`) and its SQLAlchemy models/repositories to `libs/adapters`
   (`rio-adapters`); `apps/api` is a thin HTTP shell. `rio-native`, `rio-web` and `rio-auth` moved to `libs/` too.

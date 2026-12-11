@@ -10,6 +10,7 @@ dependencies = ["api", "admin", "rio-core", "rio-db", "rio-domain", "rio-adapter
 [tool.uv]
 package = false
 default-groups = ["dev"]
+required-version = ">=0.11"   # same floor in distributed-shop/pyproject.toml
 
 [tool.uv.workspace]
 # apps/* = deployables (entry points). libs/* = importable code with no deploy target.
@@ -34,25 +35,84 @@ dev = [
   "pytest>=8.3",
   "pytest-asyncio>=0.24",
   "pytest-cov>=6.0",
-  "ruff>=0.8",
+  "ruff>=0.17.6",
   "mypy>=1.13",
   "pre-commit>=4.0",
   "httpx>=0.28",
+  "poethepoet>=0.31",
 ]
+
+# ------------------------------------------------------------------- poe (task runner)
+# `uv run poe <task> [args]` from the repo root: one entry point for everything. Each task wraps the matching
+# scripts/*.sh (also exposed as mise tasks), so behaviour is identical whichever runner you use.
+# `uv run poe shop <task>` forwards to distributed-shop's own Poe tasks.
+[tool.poe]
+verbosity = 0
+
+[tool.poe.tasks]
+setup = { cmd = "scripts/bootstrap.sh", help = "Sync workspace + install git hooks" }
+dev = { cmd = "scripts/dev.sh", help = "One service with auto-reload (poe dev catalog)" }
+"dev:all" = { cmd = "scripts/dev-all.sh", help = "All services with auto-reload (:8000-:8003)" }
+start = { cmd = "scripts/start.sh", help = "A service in production mode (poe start orders)" }
+"service:new" = { cmd = "scripts/new-service.sh", help = "Scaffold a new service (poe service:new billing)" }
+generate = { cmd = "scripts/generate.sh", help = "Regenerate compose/bake/Dockerfile manifests + ruff.toml import rules" }
+lint = { cmd = "scripts/lint.sh", help = "ruff check (rules, complexity, import boundaries) + format check" }
+fmt = { cmd = "scripts/format.sh", help = "ruff fix + format" }
+types = { cmd = "scripts/typecheck.sh", help = "mypy --strict" }
+test = { cmd = "scripts/test.sh", help = "pytest (COV=1 for the coverage gate)" }
+check = { cmd = "scripts/check.sh", help = "Full CI gate for the workspace" }
+migrate = { cmd = "scripts/migrate.sh", help = "Alembic per service (poe migrate all upgrade head)" }
+openapi = { cmd = "scripts/export-openapi.sh", help = "Export OpenAPI contracts to docs/openapi/" }
+affected = { cmd = "scripts/affected.sh", help = "Projects affected by the current change (vs origin/main)" }
+lock = { cmd = "scripts/lock.sh", help = "Refresh uv.lock (poe lock --upgrade)" }
+hooks = { cmd = "uv run pre-commit run --all-files", help = "Run every pre-commit hook on all files" }
+env = { cmd = "scripts/env.sh", help = "dotenvx env files (poe env init staging | check | ...)" }
+docker = { cmd = "scripts/docker.sh", help = "Compose stacks (poe docker staging up)" }
+"docker:test" = { cmd = "docker buildx bake test", help = "Lint + types + tests inside the image" }
+lld = { sequence = ["scripts/lld-doctor.sh libs/native release", "scripts/native.sh release"], default_item_type = "cmd", help = "Prove lld links and rebuild the native extension" }
+shop = { cmd = "uv run poe", cwd = "distributed-shop", help = "Run a distributed-shop task (poe shop check)" }
+"check:all" = { sequence = [{ ref = "check" }, { ref = "shop check:all" }], help = "Full gate for the workspace and distributed-shop" }
 
 # ------------------------------------------------------------------- ruff
 [tool.ruff]
+# THE ruff config for the whole repository. apps/* and libs/* inherit it through their generated ruff.toml
+# (which only adds import bans); distributed-shop/ inherits it with `extend = "../pyproject.toml"`.
+# Change lint rules and limits here, not per project.
 line-length = 100
 target-version = "py312"
 src = ["apps/api/src", "apps/api/tests", "apps/admin/src", "apps/billing/src", "apps/catalog/src", "apps/orders/src", "libs/core/src", "libs/db/src", "libs/domain/src", "libs/adapters/src", "libs/auth/src", "libs/web/src", "libs/native/src"]
 extend-exclude = ["apps/*/migrations/versions", "tooling/templates"]
 
 [tool.ruff.lint]
-select = ["E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "S", "C4", "PT", "RUF", "N", "TID"]
-ignore = ["B008", "E501"]  # B008: FastAPI Depends()/Query() defaults; E501: formatter owns wrapping
+select = [
+  "E", "F", "W", "I", "B", "UP", "SIM", "ASYNC", "S", "C4", "PT", "RUF", "N", "TID",  # E includes E501 (line length)
+  "C90",      # McCabe cyclomatic complexity        -> lint.mccabe.max-complexity
+  "PLR0911",  # too many return statements         -> lint.pylint.max-returns
+  "PLR0912",  # too many branches                  -> lint.pylint.max-branches
+  "PLR0913",  # too many arguments (total)         -> lint.pylint.max-args
+  "PLR0915",  # too many statements                -> lint.pylint.max-statements
+  "PLR0917",  # too many positional arguments      -> lint.pylint.max-positional-args
+]
+ignore = ["B008"]  # B008: FastAPI Depends()/Query() defaults are the idiom
+
+[tool.ruff.lint.pycodestyle]
+# Two limits on purpose: `ruff format` wraps code at line-length (100); the linter (E501) then fails anything
+# the formatter cannot wrap - long strings, comments, docstrings, URLs - once it passes 120.
+max-line-length = 120
+
+[tool.ruff.lint.mccabe]
+max-complexity = 10
+
+[tool.ruff.lint.pylint]
+max-args = 10             # total, keyword-only included: factories legitimately take many named options
+max-positional-args = 5   # past this, make the rest keyword-only (`*,`)
+max-branches = 12
+max-returns = 6
+max-statements = 50
 
 [tool.ruff.lint.per-file-ignores]
-"**/tests/**" = ["S101", "S105", "S106"]
+# tests: asserts and fixed fake secrets are fine; pytest injects fixtures as positional arguments
+"**/tests/**" = ["S101", "S105", "S106", "PLR0913", "PLR0917"]
 
 [tool.ruff.lint.isort]
 known-first-party = ["app", "rio_admin", "billing_service", "catalog_service", "orders_service", "rio_core", "rio_db", "rio_domain", "rio_adapters", "rio_auth", "rio_web", "rio_native"]

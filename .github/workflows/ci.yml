@@ -61,9 +61,9 @@ jobs:
       - run: LLD_PROFILE=release scripts/lld-doctor.sh libs/native release
       - run: scripts/bootstrap.sh
       - run: shellcheck --severity=warning -x scripts/*.sh scripts/hooks/*.sh tooling/lld/load.sh
-      - run: scripts/check.sh
+      - run: uv run poe check   # = scripts/check.sh, through the repo-wide Poe tasks
       - name: OpenAPI contract is committed and fresh
-        run: scripts/export-openapi.sh && git diff --exit-code docs/openapi
+        run: uv run poe openapi && git diff --exit-code docs/openapi
 
   # ------------------------------------------------------------------ docker
   gate:
