@@ -101,7 +101,7 @@ ignore = ["B008"]  # B008: FastAPI Depends()/Query() defaults are the idiom
 max-line-length = 120
 
 [tool.ruff.lint.mccabe]
-max-complexity = 10
+max-complexity = 8   # split a function into helpers before it needs more paths than this
 
 [tool.ruff.lint.pylint]
 max-args = 10             # total, keyword-only included: factories legitimately take many named options

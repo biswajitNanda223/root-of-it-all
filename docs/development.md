@@ -46,7 +46,7 @@ In the `api` (whose domain is shared with `admin` through libs):
 3. DTO in `apps/api/src/app/api/schemas.py`, router in `api/v1/`, wiring in `api/deps.py`, register in `api/router.py`.
 4. Unit test with fakes in `libs/domain/tests`; adapter tests in `libs/adapters/tests`; HTTP test with `TestClient` in `apps/api/tests`.
 5. `uv run poe lint` fails if a layer imports something it must not (see each project's `ruff.toml`), or if a function
-   breaks the repo-wide limits (complexity 10, 12 branches, 6 returns, 50 statements, 5 positional args, lines over 120).
+   breaks the repo-wide limits (complexity 8, 12 branches, 6 returns, 50 statements, 5 positional args, lines over 120).
 
 ## Lint rules and limits are global
 There is **one** ruff config: `[tool.ruff]` in the root `pyproject.toml`. `apps/*` and `libs/*` inherit it through their

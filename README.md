@@ -68,7 +68,7 @@ ruff config** in the root `pyproject.toml` that every project inherits: lint rul
 
 | Limit (ruff) | Value | Rule |
 |---|---|---|
-| Cyclomatic complexity per function | 10 | `C901` |
+| Cyclomatic complexity per function | 8 | `C901` |
 | Branches / return statements / statements per function | 12 / 6 / 50 | `PLR0912` / `PLR0911` / `PLR0915` |
 | Positional / total arguments | 5 / 10 | `PLR0917` / `PLR0913` |
 | Line length | formatter wraps at 100; lint fails anything over 120 (strings, comments, docstrings) | `E501` |

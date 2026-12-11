@@ -107,17 +107,7 @@ class InMemoryBus:
         entries = self._entries(group)
         while not stop.is_set():
             now = time.monotonic()
-            # an entry is available if idle and due, or "inflight" for longer than the visibility timeout
-            # (its consumer crashed or is stuck) - same as Redis XAUTOCLAIM min-idle semantics
-            entry = next(
-                (
-                    e
-                    for e in entries
-                    if (not e.inflight and e.due <= now)
-                    or (e.inflight and now - e.claimed_at >= self._retry)
-                ),
-                None,
-            )
+            entry = self._claimable(entries, now)
             if entry is None:
                 await asyncio.sleep(0.005)
                 continue
@@ -130,18 +120,43 @@ class InMemoryBus:
             try:
                 await handler(entry.event)
             except Exception as exc:
-                entry.inflight, entry.last_error = False, repr(exc)
-                if entry.deliveries >= self._max:
-                    if entry in entries:
-                        entries.remove(entry)
-                    self._dead.append(DeadLetter(group, entry.event, repr(exc), entry.deliveries))
-                    if on_dead_letter:
-                        await on_dead_letter(entry.event, exc)
-                else:
-                    entry.due = time.monotonic() + self._retry
+                await self._failed(group, entries, entry, exc, on_dead_letter=on_dead_letter)
             else:
                 if entry in entries:
                     entries.remove(entry)
+
+    def _claimable(self, entries: list[_Entry], now: float) -> _Entry | None:
+        """An entry is available if idle and due, or "inflight" for longer than the visibility timeout
+        (its consumer crashed or is stuck) - same as Redis XAUTOCLAIM min-idle semantics."""
+        return next(
+            (
+                e
+                for e in entries
+                if (not e.inflight and e.due <= now)
+                or (e.inflight and now - e.claimed_at >= self._retry)
+            ),
+            None,
+        )
+
+    async def _failed(
+        self,
+        group: str,
+        entries: list[_Entry],
+        entry: _Entry,
+        exc: Exception,
+        *,
+        on_dead_letter: DeadLetterHook | None,
+    ) -> None:
+        """Schedule a retry, or dead-letter the entry once it has used up its deliveries."""
+        entry.inflight, entry.last_error = False, repr(exc)
+        if entry.deliveries < self._max:
+            entry.due = time.monotonic() + self._retry
+            return
+        if entry in entries:
+            entries.remove(entry)
+        self._dead.append(DeadLetter(group, entry.event, repr(exc), entry.deliveries))
+        if on_dead_letter:
+            await on_dead_letter(entry.event, exc)
 
     async def dead_letters(self) -> list[DeadLetter]:
         return list(self._dead)
@@ -157,6 +172,16 @@ class InMemoryBus:
 
 
 # =========================================================================================== redis
+@dataclass(frozen=True, slots=True)
+class _Subscription:
+    """What one `consume()` call is listening with: passed to every read path and to `_handle`."""
+
+    group: str
+    handler: Handler
+    types: Collection[str] | None
+    on_dead_letter: DeadLetterHook | None
+
+
 class RedisStreamBus:
     def __init__(
         self,
@@ -205,50 +230,13 @@ class RedisStreamBus:
         types: Collection[str] | None = None,
         on_dead_letter: DeadLetterHook | None = None,
     ) -> None:
+        sub = _Subscription(group, handler, types, on_dead_letter)
         while not stop.is_set():
             try:
                 await self._ensure_group(group)
                 while not stop.is_set():
-                    # 1) retries + crash recovery: pending entries idle for >= retry delay (any consumer's)
-                    claimed = await self._r.xautoclaim(
-                        self._stream,
-                        group,
-                        consumer,
-                        min_idle_time=self._retry_ms,
-                        start_id="0-0",
-                        count=1,
-                    )
-                    for msg_id, fields in claimed[1]:
-                        if fields is None:  # entry trimmed from the stream
-                            await self._r.xack(self._stream, group, msg_id)
-                            continue
-                        deliveries = await self._deliveries(group, msg_id)
-                        await self._handle(
-                            group,
-                            msg_id,
-                            fields,
-                            deliveries=deliveries,
-                            handler=handler,
-                            types=types,
-                            on_dead_letter=on_dead_letter,
-                        )
-                    # 2) new entries
-                    # count=1 on purpose: a prefetched batch would sit idle while we work through it, and a sibling
-                    # replica's XAUTOCLAIM would steal (and double-process) the not-yet-started messages.
-                    resp = await self._r.xreadgroup(
-                        group, consumer, {self._stream: ">"}, count=1, block=self._block_ms
-                    )
-                    for _, items in resp or []:
-                        for msg_id, fields in items:
-                            await self._handle(
-                                group,
-                                msg_id,
-                                fields,
-                                deliveries=1,
-                                handler=handler,
-                                types=types,
-                                on_dead_letter=on_dead_letter,
-                            )
+                    await self._reclaim_pending(sub, consumer)
+                    await self._read_new(sub, consumer)
             except asyncio.CancelledError:
                 raise
             except (
@@ -258,21 +246,49 @@ class RedisStreamBus:
                 log.warning("bus connection problem (%s); retrying in 0.5s", exc)
                 await asyncio.sleep(0.5)
 
+    async def _reclaim_pending(self, sub: _Subscription, consumer: str) -> None:
+        """1) retries + crash recovery: pending entries idle for >= retry delay (any consumer's)."""
+        claimed = await self._r.xautoclaim(
+            self._stream,
+            sub.group,
+            consumer,
+            min_idle_time=self._retry_ms,
+            start_id="0-0",
+            count=1,
+        )
+        for msg_id, fields in claimed[1]:
+            if fields is None:  # entry trimmed from the stream
+                await self._r.xack(self._stream, sub.group, msg_id)
+                continue
+            deliveries = await self._deliveries(sub.group, msg_id)
+            await self._handle(sub, msg_id, fields, deliveries=deliveries)
+
+    async def _read_new(self, sub: _Subscription, consumer: str) -> None:
+        """2) new entries.
+
+        count=1 on purpose: a prefetched batch would sit idle while we work through it, and a sibling
+        replica's XAUTOCLAIM would steal (and double-process) the not-yet-started messages.
+        """
+        resp = await self._r.xreadgroup(
+            sub.group, consumer, {self._stream: ">"}, count=1, block=self._block_ms
+        )
+        for _, items in resp or []:
+            for msg_id, fields in items:
+                await self._handle(sub, msg_id, fields, deliveries=1)
+
     async def _deliveries(self, group: str, msg_id: str) -> int:
         rows = await self._r.xpending_range(self._stream, group, min=msg_id, max=msg_id, count=1)
         return int(rows[0]["times_delivered"]) if rows else 1
 
     async def _handle(
-        self,
-        group: str,
-        msg_id: str,
-        fields: dict[str, str],
-        *,
-        deliveries: int,
-        handler: Handler,
-        types: Collection[str] | None,
-        on_dead_letter: DeadLetterHook | None,
+        self, sub: _Subscription, msg_id: str, fields: dict[str, str], *, deliveries: int
     ) -> None:
+        group, handler, types, on_dead_letter = (
+            sub.group,
+            sub.handler,
+            sub.types,
+            sub.on_dead_letter,
+        )
         try:
             event = Event.model_validate_json(fields["data"])
         except Exception as exc:  # poison pill: can never succeed -> dead-letter right away

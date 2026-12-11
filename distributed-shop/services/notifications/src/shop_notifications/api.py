@@ -46,6 +46,28 @@ async def timeline(order_id: str, who: PrincipalDep, request: Request) -> dict[s
     }
 
 
+async def _owned_orders(request: Request, customer_id: str) -> set[str]:
+    """Orders this customer already has on the timeline (live ones are added as they appear)."""
+    async with runtime_of(request).db.session() as s:
+        rows = await s.scalars(
+            select(TimelineEntry.order_id).where(TimelineEntry.customer_id == customer_id)
+        )
+        return set(rows.all())
+
+
+def _visible(
+    item: dict[str, Any], *, order_id: str | None, subject: str, admin: bool, owned: set[str]
+) -> bool:
+    """Whether a live timeline entry goes to this subscriber. Learns new orders into `owned`."""
+    if order_id and item["order_id"] != order_id:
+        return False
+    if admin:
+        return True
+    if item.get("customer_id") == subject:  # placed/reserved entries carry the customer
+        owned.add(item["order_id"])
+    return item["order_id"] in owned
+
+
 @router.get(
     "/stream",
     response_class=StreamingResponse,
@@ -54,19 +76,7 @@ async def timeline(order_id: str, who: PrincipalDep, request: Request) -> dict[s
 async def stream(
     who: PrincipalDep, request: Request, order_id: Annotated[str | None, Query()] = None
 ) -> StreamingResponse:
-    rt = runtime_of(request)
-    owned: set[str] = set()
-    if not who.is_admin:
-        async with rt.db.session() as s:
-            owned = set(
-                (
-                    await s.scalars(
-                        select(TimelineEntry.order_id).where(
-                            TimelineEntry.customer_id == who.subject
-                        )
-                    )
-                ).all()
-            )
+    owned = set() if who.is_admin else await _owned_orders(request, who.subject)
 
     async def gen() -> AsyncIterator[str]:
         yield ": connected\n\n"
@@ -77,16 +87,10 @@ async def stream(
                 except TimeoutError:
                     yield ": keep-alive\n\n"
                     continue
-                if order_id and item["order_id"] != order_id:
-                    continue
-                if not who.is_admin:
-                    if (
-                        item.get("customer_id") == who.subject
-                    ):  # placed/reserved entries carry the customer
-                        owned.add(item["order_id"])
-                    if item["order_id"] not in owned:
-                        continue
-                yield f"event: {item['type']}\ndata: {json.dumps(item)}\n\n"
+                if _visible(
+                    item, order_id=order_id, subject=who.subject, admin=who.is_admin, owned=owned
+                ):
+                    yield f"event: {item['type']}\ndata: {json.dumps(item)}\n\n"
 
     return StreamingResponse(
         gen(), media_type="text/event-stream", headers={"Cache-Control": "no-cache"}

@@ -23,17 +23,20 @@ def check(path: Path) -> list[str]:
         return [
             f"{path}: unknown env file; allowed plaintext: {sorted(PLAIN_OK)}, encrypted: {sorted(MUST_ENCRYPT)}"
         ]
+    return _unencrypted_values(path)
+
+
+def _unencrypted_values(path: Path) -> list[str]:
+    """Every value in a must-encrypt file has to be an `encrypted:` blob, under a DOTENV_PUBLIC_KEY header."""
+    lines = path.read_text().splitlines()
     errors = []
-    for n, raw in enumerate(path.read_text().splitlines(), 1):
-        line = raw.strip()
-        if not line or line.startswith("#") or "=" not in line:
-            continue
-        key, _, value = line.partition("=")
-        if key.startswith("DOTENV_PUBLIC_KEY"):
+    for n, raw in enumerate(lines, 1):
+        key, sep, value = raw.strip().partition("=")
+        if not sep or key.startswith(("#", "DOTENV_PUBLIC_KEY")):
             continue
         if not value.strip().strip("\"'").startswith("encrypted:"):
             errors.append(f"{path}:{n}: {key} is NOT encrypted - run scripts/env.sh encrypt <env>")
-    if not any(ln.startswith("DOTENV_PUBLIC_KEY") for ln in path.read_text().splitlines()):
+    if not any(ln.startswith("DOTENV_PUBLIC_KEY") for ln in lines):
         errors.append(f"{path}: no DOTENV_PUBLIC_KEY header - file was never encrypted")
     return errors
 
