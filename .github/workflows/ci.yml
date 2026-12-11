@@ -77,7 +77,7 @@ jobs:
         uses: hadolint/hadolint-action@v3.1.0
         with: { dockerfile: Dockerfile, failure-threshold: warning }
       - name: Gate inside the image (lint + types + all tests, lld dev profile)
-        uses: docker/bake-action@v6
+        uses: docker/bake-action@v7
         with:
           files: docker-bake.hcl,docker-bake.services.hcl
           targets: test
@@ -95,7 +95,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
       - name: Build staging image (same shape as prod)
-        uses: docker/bake-action@v6
+        uses: docker/bake-action@v7
         with:
           files: docker-bake.hcl,docker-bake.services.hcl
           targets: staging-${{ matrix.service }}
