@@ -74,7 +74,7 @@ jobs:
       - uses: actions/checkout@v7
       - uses: docker/setup-buildx-action@v4
       - name: Lint Dockerfile
-        uses: hadolint/hadolint-action@v3.1.0
+        uses: hadolint/hadolint-action@v3.5.0
         with: { dockerfile: Dockerfile, failure-threshold: warning }
       - name: Gate inside the image (lint + types + all tests, lld dev profile)
         uses: docker/bake-action@v6
